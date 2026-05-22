@@ -3,7 +3,7 @@
  * Runs parser, tokenizer and fuzzy match unit tests in Node.js
  */
 
-import { parseAmount, parseCommandString, findMatchingClients } from '../parser.js';
+import { parseAmount, parseCommandString, findMatchingClients, calculateSimilarityScore } from '../parser.js';
 
 let totalTests = 0;
 let passedTests = 0;
@@ -91,6 +91,13 @@ try {
     [],
     findMatchingClients("xzy", mockClients)
   );
+
+  // 4. Tests for calculateSimilarityScore
+  assert("Certeza de Similitud - Coincidencia exacta", 1.0, calculateSimilarityScore("Juan Delgado", "Juan Delgado"));
+  assert("Certeza de Similitud - Coincidencia exacta insensitiva y acentos", 1.0, calculateSimilarityScore("juan delgado", "Juan Delgado"));
+  assert("Certeza de Similitud - Prefijo (starts with)", 6 / 12, calculateSimilarityScore("Carlos", "Carlos Gómez"));
+  assert("Certeza de Similitud - Contiene (includes but not prefix)", 0.8 * (5 / 15), calculateSimilarityScore("Gómez", "Carlos Gómez R."));
+  assert("Certeza de Similitud - No coincide", 0, calculateSimilarityScore("xyz", "Carlos Gómez"));
 
   console.log(`\n=== RESUMEN DE PRUEBAS ===`);
   console.log(`Total: ${totalTests}`);

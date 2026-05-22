@@ -5,7 +5,7 @@
  */
 
 import { ClientRepository, SettingsRepository, exportDatabaseBackup, importDatabaseBackup, seedMockDatabase } from './db.js';
-import { parseCommandString, parseAmount, findMatchingClients } from './parser.js';
+import { parseCommandString, parseAmount, findMatchingClients, calculateSimilarityScore } from './parser.js';
 
 // ==========================================================================
 // STATE MANAGEMENT (LOCAL MEMORY CACHE & UNDO STACK)
@@ -16,8 +16,19 @@ let activeSeller = "Papá";
 let globalCreditLimit = 200;
 let globalWarnThreshold = 50;
 let pinEnabled = false;
-let pinCode = "";
+let pinCode = ""; // Hashed with deviceSalt
 let isLocked = false;
+let deviceSalt = "";
+
+// Helper to secure PIN codes with SHA-256 hashing
+async function hashPin(pin, salt) {
+  if (!pin) return "";
+  const encoder = new TextEncoder();
+  const data = encoder.encode(pin + salt);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 // Undo Stack for last action undoing
 let undoTimeoutId = null;
@@ -161,13 +172,144 @@ const DOM = {
   toastProgressBar: document.getElementById("toastProgressBar")
 };
 
+// Shows a temporary premium toast notification without Undo action
+export function showToastNotification(msg) {
+  if (undoTimeoutId) {
+    clearTimeout(undoTimeoutId);
+    undoTimeoutId = null;
+  }
+  DOM.toastMessage.textContent = msg;
+  DOM.btnUndoAction.classList.add("hidden");
+  DOM.toastUndo.classList.remove("hidden");
+  
+  DOM.toastProgressBar.style.transition = 'none';
+  DOM.toastProgressBar.style.width = '100%';
+  
+  setTimeout(() => {
+    DOM.toastProgressBar.style.transition = 'width 4000ms linear';
+    DOM.toastProgressBar.style.width = '0%';
+  }, 50);
+
+  undoTimeoutId = setTimeout(() => {
+    DOM.toastUndo.classList.add("hidden");
+    DOM.btnUndoAction.classList.remove("hidden");
+    undoTimeoutId = null;
+  }, 4000);
+}
+
+// Migrates legacy localStorage data to IndexedDB
+async function migrateLocalStorageToIndexedDB() {
+  let migrated = false;
+  let legacyClients = null;
+
+  const oldKeys = ["clients", "libreta_clients"];
+  for (const key of oldKeys) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          legacyClients = parsed;
+          localStorage.removeItem(key);
+          migrated = true;
+          break;
+        }
+      }
+    } catch (err) {
+      console.error("Error reading old key: " + key, err);
+    }
+  }
+
+  // Migrate legacy PIN if any
+  const legacyPinKeys = ["pin", "app_pin", "libreta_pin"];
+  for (const pKey of legacyPinKeys) {
+    const rawPin = localStorage.getItem(pKey);
+    if (rawPin && rawPin.length === 4 && /^\d+$/.test(rawPin)) {
+      await SettingsRepository.set("app_pin", rawPin);
+      await SettingsRepository.set("pin_enabled", true);
+      localStorage.removeItem(pKey);
+      migrated = true;
+    }
+  }
+
+  if (migrated && legacyClients) {
+    console.log(`Migrating ${legacyClients.length} clients from localStorage...`);
+    for (const [idx, oldClient] of legacyClients.entries()) {
+      const name = oldClient.name || "Cliente Sin Nombre";
+      const phone = oldClient.phone || "";
+      const balance = parseFloat(oldClient.balance) || 0;
+      const limit = parseFloat(oldClient.creditLimit) || parseFloat(oldClient.limit) || globalCreditLimit;
+      
+      const history = Array.isArray(oldClient.history) ? oldClient.history.map((tx, txIdx) => {
+        const txAmount = Math.abs(parseFloat(tx.amount || tx.value || 0));
+        let txType = tx.type;
+        if (!txType) {
+          txType = (parseFloat(tx.amount || 0) < 0 || tx.concept?.toLowerCase().includes("deuda") || tx.concept?.toLowerCase().includes("fiado") ? "debt" : "pay");
+        }
+        return {
+          id: tx.id || `tx-migrated-${Date.now()}-${idx}-${txIdx}`,
+          type: txType,
+          amount: txAmount,
+          concept: tx.concept || tx.detail || (txType === "debt" ? "Compra al fiado" : "Abono cuenta"),
+          date: tx.date || new Date().toLocaleString("es-PE"),
+          createdBy: tx.createdBy || tx.seller || "Sistema"
+        };
+      }) : [];
+
+      const id = oldClient.id || `c-migrated-${Date.now()}-${idx}-${Math.random().toString(36).substr(2, 4)}`;
+      const code = oldClient.code || String(idx + 1).padStart(3, '0');
+
+      const clientData = {
+        id,
+        name,
+        phone,
+        balance,
+        creditLimit: limit,
+        history,
+        lastActivity: oldClient.lastActivity || new Date().toLocaleString("es-PE"),
+        code
+      };
+
+      await ClientRepository.save(clientData);
+    }
+    
+    // Refresh clients list in local memory
+    await refreshClientsCache();
+    
+    // Show toast "Tus cuentas fueron respaldadas en el nuevo sistema"
+    setTimeout(() => {
+      showToastNotification("Tus cuentas fueron respaldadas en el nuevo sistema");
+    }, 1000);
+  }
+}
+
 // ==========================================================================
 // CORE UI INITIALIZATION & LOAD
 // ==========================================================================
 export async function initUI() {
+  // 0. Migrate data from localStorage
+  await migrateLocalStorageToIndexedDB();
+
   // 1. Seed or Load Initial Clients Cache
-  await seedMockDatabase();
+  // await seedMockDatabase(); // Disabled for clean slate during real-world pilot tests
   await refreshClientsCache();
+
+  // Ensure every client has a code
+  let cacheModified = false;
+  for (const client of clientsCache) {
+    if (!client.code) {
+      const maxCodeNum = clientsCache.reduce((max, c) => {
+        const num = parseInt(c.code, 10);
+        return (!isNaN(num) && num > max) ? num : max;
+      }, 0);
+      client.code = String(maxCodeNum + 1).padStart(3, '0');
+      await ClientRepository.save(client);
+      cacheModified = true;
+    }
+  }
+  if (cacheModified) {
+    await refreshClientsCache();
+  }
 
   // 2. Load App Configuration settings
   await loadAppSettings();
@@ -193,8 +335,22 @@ export async function initUI() {
 
 // Loads local cache variables from SettingsRepository
 async function loadAppSettings() {
+  deviceSalt = await SettingsRepository.get("device_salt", "");
+  if (!deviceSalt) {
+    deviceSalt = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+    await SettingsRepository.set("device_salt", deviceSalt);
+  }
+
   pinEnabled = await SettingsRepository.get("pin_enabled", false);
   pinCode = await SettingsRepository.get("app_pin", "");
+
+  // Auto-migrate legacy 4-digit plaintext PIN to SHA-256 hash
+  if (pinEnabled && pinCode && pinCode.length === 4 && /^\d+$/.test(pinCode)) {
+    const hashed = await hashPin(pinCode, deviceSalt);
+    await SettingsRepository.set("app_pin", hashed);
+    pinCode = hashed;
+  }
+
   activeSeller = await SettingsRepository.get("active_seller", "Papá");
   globalCreditLimit = await SettingsRepository.get("credit_limit", 200);
   globalWarnThreshold = await SettingsRepository.get("warning_threshold", 50);
@@ -203,7 +359,9 @@ async function loadAppSettings() {
   DOM.chkEnablePin.checked = pinEnabled;
   if (pinEnabled) {
     DOM.pinInputGroup.classList.remove("hidden");
-    DOM.setupPinCode.value = pinCode;
+    DOM.setupPinCode.value = "••••";
+  } else {
+    DOM.setupPinCode.value = "";
   }
   DOM.selectActiveSeller.value = activeSeller;
   DOM.activeSellerBadge.textContent = activeSeller;
@@ -540,6 +698,7 @@ function showUndoToast(undoData) {
 
   undoActionData = undoData;
   DOM.toastMessage.textContent = undoData.message;
+  DOM.btnUndoAction.classList.remove("hidden");
   DOM.toastUndo.classList.remove("hidden");
 
   // Animate progress bar reset
@@ -642,6 +801,12 @@ async function executeCommandConsole(inputVal) {
       minute: "2-digit"
     });
 
+    const maxCodeNum = clientsCache.reduce((max, c) => {
+      const num = parseInt(c.code, 10);
+      return (!isNaN(num) && num > max) ? num : max;
+    }, 0);
+    const nextCode = String(maxCodeNum + 1).padStart(3, '0');
+
     const newClient = {
       id: "c-" + Date.now() + Math.random().toString(36).substr(2, 4),
       name: cleanName,
@@ -649,7 +814,8 @@ async function executeCommandConsole(inputVal) {
       balance: 0,
       creditLimit: globalCreditLimit,
       history: [],
-      lastActivity: dateStr
+      lastActivity: dateStr,
+      code: nextCode
     };
 
     await ClientRepository.save(newClient);
@@ -670,17 +836,40 @@ async function executeCommandConsole(inputVal) {
       return;
     }
 
-    if (matches.length === 1) {
-      // Unique match: Proceed directly
-      const client = matches[0];
+    // Calculate similarity score for each match
+    const matchesWithScores = matches.map(client => {
+      return {
+        client,
+        score: calculateSimilarityScore(command.clientName, client.name)
+      };
+    });
+
+    // Sort descending by similarity score to guarantee correct certainty order
+    matchesWithScores.sort((a, b) => b.score - a.score);
+
+    // Check certainty criteria:
+    // 1. Top score must be >= 0.90 (highly certain)
+    // 2. Either it is the only match, OR the difference between top score and second score is >= 0.15 (no close collisions)
+    const topMatch = matchesWithScores[0];
+    const topScore = topMatch.score;
+    const isCertain = topScore >= 0.90 && (
+      matchesWithScores.length === 1 || 
+      (topScore - matchesWithScores[1].score) >= 0.15
+    );
+
+    const sortedMatches = matchesWithScores.map(m => m.client);
+
+    if (isCertain) {
+      // Unique/Certain match: Proceed directly
+      const client = topMatch.client;
       selectClient(client.id);
       
       const type = command.action === "-" ? "debt" : "pay";
       await handleTransactionRegister(type, command.amount, command.concept);
       flashCommandConsoleInputSuccess();
     } else {
-      // Multiple matches: Trigger Ambiguity resolver popover
-      showAmbiguityResolverModal(matches, command);
+      // Multiple or ambiguous matches: Trigger Ambiguity resolver modal
+      showAmbiguityResolverModal(sortedMatches, command);
     }
     return;
   }
@@ -733,7 +922,7 @@ function flashCommandConsoleInputSuccess() {
 let currentPinInputBuffer = "";
 
 function setupSecurityPINLock() {
-  if (pinEnabled && pinCode.length === 4) {
+  if (pinEnabled && pinCode) {
     isLocked = true;
     DOM.pinLockscreen.classList.remove("pin-lock-overlay-hidden");
     DOM.pinLockscreen.style.display = "flex";
@@ -748,14 +937,14 @@ function setupSecurityPINLock() {
   }
 }
 
-function handlePinKeyPress(digit) {
+async function handlePinKeyPress(digit) {
   if (currentPinInputBuffer.length < 4) {
     currentPinInputBuffer += digit;
     updatePinDots();
   }
   
   if (currentPinInputBuffer.length === 4) {
-    verifyPINCode();
+    await verifyPINCode();
   }
 }
 
@@ -779,8 +968,9 @@ function updatePinDots() {
   }
 }
 
-function verifyPINCode() {
-  if (currentPinInputBuffer === pinCode) {
+async function verifyPINCode() {
+  const hashedInput = await hashPin(currentPinInputBuffer, deviceSalt);
+  if (hashedInput === pinCode) {
     // PIN correct
     isLocked = false;
     DOM.pinLockscreen.style.display = "none";
@@ -811,12 +1001,9 @@ function resetPinKeypadDisplay() {
 // ==========================================================================
 // WHATSAPP RECEIPT GENERATION & SHARING
 // ==========================================================================
-async function openShareReceiptModal() {
-  if (!activeClientId) return;
-  const client = clientsCache.find(c => c.id === activeClientId);
-  if (!client) return;
-
-  DOM.receiptClientName.textContent = client.name;
+async function updateReceiptContent(client) {
+  const anonymize = DOM.chkAnonymizeReceipt.checked;
+  DOM.receiptClientName.textContent = anonymize ? `Cliente #${client.code || '000'}` : client.name;
   DOM.receiptDate.textContent = "Fecha: " + new Date().toLocaleDateString("es-PE");
 
   const yapeNumber = await SettingsRepository.get("yape_phone", "");
@@ -835,15 +1022,23 @@ async function openShareReceiptModal() {
       // Render QR image
       if (qrImage) {
         DOM.qrCodeGraphic.innerHTML = `<img src="${qrImage}" alt="QR de Pago" style="width: 100%; height: 100%; object-fit: contain;">`;
-      } else {
-        // Fallback default graphic placeholder
-        DOM.qrCodeGraphic.innerHTML = `
-          <div style="font-size: 0.6rem; color: var(--muted); padding: 1.5rem 0.5rem; text-align: center;">
-            <i data-lucide="smartphone" style="width: 24px; height: 24px; margin-bottom: 4px;"></i><br>
-            Yape al celular
-          </div>
-        `;
-        if (window.lucide) window.lucide.createIcons();
+      } else if (yapeNumber) {
+        DOM.qrCodeGraphic.innerHTML = "";
+        const cleanPhoneForQr = yapeNumber.replace(/\s+/g, "");
+        const qrText = `yape://${cleanPhoneForQr}?amount=${Math.abs(client.balance).toFixed(2)}`;
+        try {
+          new QRCode(DOM.qrCodeGraphic, {
+            text: qrText,
+            width: 120,
+            height: 120,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (e) {
+          console.error("Error generating QR code:", e);
+          DOM.qrCodeGraphic.innerHTML = `<div style="font-size:0.75rem;color:red;padding:1rem;">Error QR</div>`;
+        }
       }
 
       DOM.receiptPaymentInstructions.textContent = yapeNumber ? `Yape/Plin al celular: ${yapeNumber}` : "Escanea el código QR del negocio";
@@ -862,19 +1057,24 @@ async function openShareReceiptModal() {
     DOM.qrContainer.classList.add("hidden");
   }
 
+  if (window.lucide) window.lucide.createIcons();
+}
+
+async function openShareReceiptModal() {
+  if (!activeClientId) return;
+  const client = clientsCache.find(c => c.id === activeClientId);
+  if (!client) return;
+
+  DOM.chkAnonymizeReceipt.checked = !!client.anonymizeReceipt;
+  await updateReceiptContent(client);
+
   DOM.modalShareReceipt.classList.remove("hidden");
 }
 
 function buildWhatsAppMessage(client, anonymize = false) {
-  // Anonymization rules: P1 compliance
   let nameToDisplay = client.name;
   if (anonymize) {
-    const parts = client.name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      nameToDisplay = `${parts[0][0]}. ${parts[1][0]}.`;
-    } else {
-      nameToDisplay = `${client.name[0]}.`;
-    }
+    nameToDisplay = `Cliente #${client.code || '000'}`;
   }
 
   let text = `*Resumen de Cuenta de Libreta*\n`;
@@ -1060,6 +1260,12 @@ function bindEventHandlers() {
       });
     }
 
+    const maxCodeNum = clientsCache.reduce((max, c) => {
+      const num = parseInt(c.code, 10);
+      return (!isNaN(num) && num > max) ? num : max;
+    }, 0);
+    const nextCode = String(maxCodeNum + 1).padStart(3, '0');
+
     const newClient = {
       id: "c-" + Date.now() + Math.random().toString(36).substr(2, 4),
       name,
@@ -1067,7 +1273,8 @@ function bindEventHandlers() {
       balance,
       creditLimit: limit,
       history,
-      lastActivity: dateStr
+      lastActivity: dateStr,
+      code: nextCode
     };
 
     await ClientRepository.save(newClient);
@@ -1156,6 +1363,15 @@ function bindEventHandlers() {
 
   // Share Receipt Modal Triggers
   DOM.btnShareReceipt.addEventListener("click", openShareReceiptModal);
+  DOM.chkAnonymizeReceipt.addEventListener("change", async (e) => {
+    const client = clientsCache.find(c => c.id === activeClientId);
+    if (!client) return;
+
+    client.anonymizeReceipt = e.target.checked;
+    await ClientRepository.save(client);
+    await refreshClientsCache();
+    await updateReceiptContent(client);
+  });
   DOM.btnCloseShareReceipt.addEventListener("click", () => DOM.modalShareReceipt.classList.add("hidden"));
   DOM.btnCloseConfirmTransaction.addEventListener("click", () => DOM.modalConfirmTransaction.classList.add("hidden"));
 
@@ -1229,10 +1445,11 @@ function bindEventHandlers() {
     const val = e.target.value.replace(/[^0-9]/g, "");
     e.target.value = val; // numbers only
     if (val.length === 4) {
-      pinCode = val;
+      const hashed = await hashPin(val, deviceSalt);
+      pinCode = hashed;
       pinEnabled = true;
       await SettingsRepository.set("pin_enabled", true);
-      await SettingsRepository.set("app_pin", val);
+      await SettingsRepository.set("app_pin", hashed);
       DOM.setupPinCode.blur();
       alert("PIN de seguridad configurado exitosamente.");
     }
@@ -1376,7 +1593,7 @@ function bindEventHandlers() {
   // Security keypad buttons events wiring
   const keypadButtons = document.querySelectorAll(".pin-keypad button");
   keypadButtons.forEach(btn => {
-    btn.addEventListener("click", (e) => {
+    btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       const txt = btn.textContent.trim();
       
@@ -1385,9 +1602,9 @@ function bindEventHandlers() {
         clearPinDigit();
       } else if (btn.id === "btnKeypadUnlock" || btn.querySelector("[data-lucide='unlock']")) {
         // Unlock button does verifyPINCode immediately, though 4 digits also verify
-        if (currentPinInputBuffer.length === 4) verifyPINCode();
+        if (currentPinInputBuffer.length === 4) await verifyPINCode();
       } else if (txt >= "0" && txt <= "9") {
-        handlePinKeyPress(txt);
+        await handlePinKeyPress(txt);
       }
     });
   });

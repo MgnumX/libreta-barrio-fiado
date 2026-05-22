@@ -217,6 +217,7 @@ export async function seedMockDatabase() {
       phone: "+51999888777", // Peru format
       balance: -120, // Debt
       creditLimit: 250,
+      code: "001",
       history: [
         { id: "h-1-1", type: "debt", amount: 150.50, concept: "Aceite Primor y arroz", date: new Date(Date.now() - 48 * 3600000).toLocaleString("es-PE"), createdBy: "Papá" },
         { id: "h-1-2", type: "pay", amount: 30.50, concept: "Abono a cuenta", date: new Date(Date.now() - 24 * 3600000).toLocaleString("es-PE"), createdBy: "Mamá" }
@@ -229,6 +230,7 @@ export async function seedMockDatabase() {
       phone: "+51987654321",
       balance: -45,
       creditLimit: 100,
+      code: "002",
       history: [
         { id: "h-2-1", type: "debt", amount: 45, concept: "1 docena de huevos", date: new Date(Date.now() - 6 * 3600000).toLocaleString("es-PE"), createdBy: "Hijo" }
       ],
@@ -240,6 +242,7 @@ export async function seedMockDatabase() {
       phone: "",
       balance: -210, // Exceeds warning threshold and credit limit!
       creditLimit: 200,
+      code: "003",
       history: [
         { id: "h-3-1", type: "debt", amount: 210, concept: "Garrafa de gas y pilas", date: new Date(Date.now() - 5 * 24 * 3600000).toLocaleString("es-PE"), createdBy: "Papá" }
       ],
@@ -251,6 +254,7 @@ export async function seedMockDatabase() {
       phone: "+51955112233",
       balance: 50, // Credit
       creditLimit: 150,
+      code: "004",
       history: [
         { id: "h-4-1", type: "pay", amount: 100, concept: "Anticipo de compra", date: new Date(Date.now() - 72 * 3600000).toLocaleString("es-PE"), createdBy: "Mamá" },
         { id: "h-4-2", type: "debt", amount: 50, concept: "Azúcar y fideos", date: new Date(Date.now() - 48 * 3600000).toLocaleString("es-PE"), createdBy: "Hijo" }

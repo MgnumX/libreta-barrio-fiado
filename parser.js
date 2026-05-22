@@ -130,3 +130,29 @@ export function findMatchingClients(nameSegment, clientsList) {
 
   return matches;
 }
+
+/**
+ * Calculates similarity score (0.0 to 1.0) between query and clientName
+ */
+export function calculateSimilarityScore(query, clientName) {
+  if (!query || !clientName) return 0;
+
+  const normalize = (text) => 
+    text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+  const q = normalize(query);
+  const n = normalize(clientName);
+
+  if (q === n) return 1.0;
+
+  if (n.startsWith(q)) {
+    return q.length / n.length;
+  }
+
+  if (n.includes(q)) {
+    return 0.8 * (q.length / n.length);
+  }
+
+  return 0;
+}
+
