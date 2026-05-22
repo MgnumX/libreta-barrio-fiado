@@ -3,7 +3,7 @@
  * Implements Repository Pattern for client records and configurations
  */
 
-const DB_NAME = "LibretaBarrioDB";
+const DB_NAME = "LibretaBarrioDB_v2";
 const DB_VERSION = 1;
 
 let dbInstance = null;

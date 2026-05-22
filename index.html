@@ -48,7 +48,7 @@
       
       <!-- Global Summary Cards -->
       <div class="global-metrics">
-        <div class="metric-card shadow-sm" id="btnOpenReports" style="cursor: pointer;">
+        <div class="metric-card shadow-sm">
           <span class="metric-label"><i data-lucide="alert-octagon"></i> Por Cobrar Total</span>
           <span class="metric-value text-danger" id="globalDebt">$0.00</span>
         </div>
@@ -57,9 +57,9 @@
           <span class="metric-value" id="globalClientsCount">0</span>
         </div>
         
-        <!-- Settings Launcher -->
-        <button class="btn btn-outline" id="btnOpenSettings" aria-label="Abrir Configuración">
-          <i data-lucide="settings"></i>
+        <!-- Backup Launcher -->
+        <button class="btn btn-outline" id="btnOpenBackup" aria-label="Respaldos">
+          <i data-lucide="database"></i>
         </button>
       </div>
     </header>
@@ -171,8 +171,7 @@
           <div class="transaction-form-panel">
             <div class="form-title-row">
               <h4>Registrar Operación Directa</h4>
-              <!-- Current Seller indicator -->
-              <span class="seller-badge">Vendedor: <strong id="activeSellerBadge">Papá</strong></span>
+              <h4>Registrar Operación Directa</h4>
             </div>
             <form id="transactionForm" autocomplete="off" onsubmit="event.preventDefault();">
               <div class="form-row">
@@ -220,17 +219,9 @@
         <i data-lucide="users"></i>
         <span>Clientes</span>
       </button>
-      <button class="nav-tab" id="tabReports">
-        <i data-lucide="alert-octagon"></i>
-        <span>Morosos</span>
-      </button>
       <button class="nav-tab" id="tabDetail">
         <i data-lucide="receipt"></i>
         <span>Detalle</span>
-      </button>
-      <button class="nav-tab" id="tabSettings">
-        <i data-lucide="settings"></i>
-        <span>Ajustes</span>
       </button>
     </nav>
 
@@ -239,38 +230,7 @@
 
   <!-- MODALS & OVERLAYS SYSTEM -->
 
-  <!-- Modal 1: PIN Authentication Lockscreen -->
-  <div class="modal-overlay pin-lock-overlay" id="pinLockscreen">
-    <div class="pin-card shadow-lg">
-      <i data-lucide="lock" class="pin-lock-icon"></i>
-      <h3>Libreta Bloqueada</h3>
-      <p>Introduce tu PIN numérico de seguridad</p>
-      
-      <div class="pin-inputs-row">
-        <input type="password" maxlength="1" class="pin-digit" id="pin1" readonly>
-        <input type="password" maxlength="1" class="pin-digit" id="pin2" readonly>
-        <input type="password" maxlength="1" class="pin-digit" id="pin3" readonly>
-        <input type="password" maxlength="1" class="pin-digit" id="pin4" readonly>
-      </div>
-      
-      <!-- Custom secure keypad for mobile touch screens -->
-      <div class="pin-keypad">
-        <button class="keypad-btn">1</button>
-        <button class="keypad-btn">2</button>
-        <button class="keypad-btn">3</button>
-        <button class="keypad-btn">4</button>
-        <button class="keypad-btn">5</button>
-        <button class="keypad-btn">6</button>
-        <button class="keypad-btn">7</button>
-        <button class="keypad-btn">8</button>
-        <button class="keypad-btn">9</button>
-        <button class="keypad-btn text-danger-color" id="btnKeypadClear"><i data-lucide="delete"></i></button>
-        <button class="keypad-btn">0</button>
-        <button class="keypad-btn text-success-color" id="btnKeypadUnlock"><i data-lucide="unlock"></i></button>
-      </div>
-      <p class="pin-error hidden" id="pinErrorMsg">PIN incorrecto. Reintente.</p>
-    </div>
-  </div>
+
 
   <!-- Modal 2: Create Client -->
   <div class="modal-overlay hidden" id="modalAddClient">
@@ -400,129 +360,26 @@
     </div>
   </div>
 
-  <!-- Modal 6: Application Settings Overlay Panel -->
+  <!-- Modal: Backups JSON (Simplified from Settings) -->
   <div class="modal-overlay hidden" id="modalSettings">
     <div class="modal-card settings-modal-card">
       <div class="modal-header">
-        <h3><i data-lucide="settings"></i> Ajustes de Libreta</h3>
+        <h3><i data-lucide="database"></i> Copias de Seguridad</h3>
         <button class="close-modal-btn" id="btnCloseSettings">&times;</button>
       </div>
       
       <div class="settings-scroll-container">
-        
-        <!-- Config Section 1: Security PIN -->
         <div class="settings-section">
-          <h4><i data-lucide="lock"></i> Seguridad Acceso</h4>
-          <div class="form-group">
-            <label class="checkbox-wrapper">
-              <input type="checkbox" id="chkEnablePin">
-              <span class="checkbox-label">Activar bloqueo por PIN (4 dígitos)</span>
-            </label>
-          </div>
-          <div class="form-group hidden" id="pinInputGroup">
-            <label for="setupPinCode">Código PIN</label>
-            <input type="password" id="setupPinCode" maxlength="4" placeholder="Ej: 1234">
-          </div>
-        </div>
-
-        <!-- Config Section 2: Audit Sellers -->
-        <div class="settings-section">
-          <h4><i data-lucide="users"></i> Vendedor Activo</h4>
-          <div class="form-row" style="align-items: flex-end;">
-            <div class="form-group flex-2">
-              <label for="selectActiveSeller">¿Quién atiende ahora?</label>
-              <select id="selectActiveSeller">
-                <option value="Papá">Papá</option>
-                <option value="Mamá">Mamá</option>
-                <option value="Hijo">Hijo</option>
-              </select>
-            </div>
-            <div class="form-group flex-1">
-              <button class="btn btn-outline btn-sm btn-block" id="btnEditSellers" style="height: 38px;">Ajustar Nombres</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Config Section 3: Limits & Threshold Warnings -->
-        <div class="settings-section">
-          <h4><i data-lucide="alert-triangle"></i> Límites y Seguridad Financiera</h4>
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="setupDefaultLimit">Límite Global ($)</label>
-              <input type="number" id="setupDefaultLimit" min="1" value="200">
-            </div>
-            <div class="form-group flex-1">
-              <label for="setupWarnThreshold">Límite Alerta Operación ($)</label>
-              <input type="number" id="setupWarnThreshold" min="1" value="50">
-            </div>
-          </div>
-        </div>
-
-        <!-- Config Section 4: Real Yape/Plin configurations -->
-        <div class="settings-section">
-          <h4><i data-lucide="smartphone"></i> Pagos Digitales (Yape / Plin)</h4>
-          <div class="form-group">
-            <label for="setupPaymentPhone">Celular para transferencias</label>
-            <input type="text" id="setupPaymentPhone" placeholder="Ej: 999 888 777">
-          </div>
-          <div class="form-group">
-            <label for="setupQrFile">Subir tu código QR (Imagen)</label>
-            <input type="file" id="setupQrFile" accept="image/*">
-            <small class="form-help">Sube una foto de tu QR de Yape/Plin para incluirlo en los recibos.</small>
-          </div>
-          <div class="qr-thumbnail-preview hidden" id="qrThumbnailPreview">
-            <span>QR Cargado Exitosamente</span>
-            <button class="btn-clear-history" id="btnClearQr" style="color: var(--danger);">Eliminar</button>
-          </div>
-        </div>
-
-        <!-- Config Section 5: Backups JSON -->
-        <div class="settings-section">
-          <h4><i data-lucide="database"></i> Copias de Seguridad</h4>
-          <p class="text-muted" style="font-size: 0.75rem; margin-bottom: 0.75rem;">Respalda tus cuentas de fiado descargando un archivo local o restaura una copia anterior en este celular.</p>
-          <div class="form-actions">
+          <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 1rem;">Respalda tus cuentas descargando un archivo local o restaura una copia anterior.</p>
+          <div class="form-actions" style="display:flex; gap:10px;">
             <button class="btn btn-outline flex-1" id="btnExportBackup">
-              <i data-lucide="download"></i> Descargar
+              <i data-lucide="download"></i> Descargar Copia
             </button>
-            <label class="btn btn-outline flex-1" style="margin-bottom: 0; cursor: pointer;">
-              <i data-lucide="upload"></i> Restaurar
+            <label class="btn btn-outline flex-1" style="margin-bottom: 0; cursor: pointer; text-align:center; display:flex; justify-content:center; align-items:center; gap:5px;">
+              <i data-lucide="upload"></i> Restaurar Copia
               <input type="file" id="btnImportBackupFile" accept=".json" style="display: none;">
             </label>
           </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal 7: Accounts Receivable / Morosity Report Panel -->
-  <div class="modal-overlay hidden" id="modalReports">
-    <div class="modal-card reports-modal-card">
-      <div class="modal-header">
-        <h3><i data-lucide="alert-octagon" class="text-danger"></i> Reporte de Cuentas por Cobrar</h3>
-        <button class="close-modal-btn" id="btnCloseReports">&times;</button>
-      </div>
-      
-      <div class="report-stats shadow-sm">
-        <div class="stat-item">
-          <span class="stat-label">Total en la Calle</span>
-          <span class="stat-value text-danger" id="reportTotalOutstanding">$0.00</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">Clientes deudores</span>
-          <span class="stat-value" id="reportDebtorsCount">0</span>
-        </div>
-      </div>
-
-      <div class="report-list-section">
-        <h4>Clientes con deudas pendientes:</h4>
-        <div class="report-table-header">
-          <span>Nombre</span>
-          <span>Último Pago</span>
-          <span style="text-align: right;">Total Deuda</span>
-        </div>
-        <div class="report-list-container" id="reportListContainer">
-          <!-- Dynamically generated rows -->
         </div>
       </div>
     </div>

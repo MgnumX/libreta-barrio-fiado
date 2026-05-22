@@ -45,8 +45,8 @@ const DOM = {
   // Headers & Global Metrics
   globalDebt: document.getElementById("globalDebt"),
   globalClientsCount: document.getElementById("globalClientsCount"),
-  btnOpenSettings: document.getElementById("btnOpenSettings"),
-  btnOpenReports: document.getElementById("btnOpenReports"),
+  btnOpenBackup: document.getElementById('btnOpenBackup'),
+  btnOpenReports: document.getElementById('btnOpenReports') || document.createElement('div'),
   
   // Sidebar & Search Command Console
   searchInput: document.getElementById("searchInput"),
@@ -66,7 +66,7 @@ const DOM = {
   balanceWidget: document.getElementById("balanceWidget"),
   balanceIndicator: document.getElementById("balanceIndicator"),
   creditAlertBanner: document.getElementById("creditAlertBanner"),
-  activeSellerBadge: document.getElementById("activeSellerBadge"),
+  activeSellerBadge: document.getElementById('activeSellerBadge') || document.createElement('div'),
   
   // Transaction Form
   transactionForm: document.getElementById("transactionForm"),
@@ -83,25 +83,20 @@ const DOM = {
   
   // Mobile Nav Tab Toggles
   tabClients: document.getElementById("tabClients"),
-  tabReports: document.getElementById("tabReports"),
+  tabReports: document.getElementById('tabReports') || document.createElement('div'),
   tabDetail: document.getElementById("tabDetail"),
-  tabSettings: document.getElementById("tabSettings"),
+  tabSettings: document.getElementById('tabSettings') || document.createElement('div'),
   workspaceGrid: document.querySelector(".workspace-grid"),
   btnBackToList: document.getElementById("btnBackToList"),
   btnMobileBackToList1: document.getElementById("btnMobileBackToList1"),
   
   // MODALS
   // PIN lockscreen
-  pinLockscreen: document.getElementById("pinLockscreen"),
-  pinDigits: [
-    document.getElementById("pin1"),
-    document.getElementById("pin2"),
-    document.getElementById("pin3"),
-    document.getElementById("pin4")
-  ],
-  btnKeypadClear: document.getElementById("btnKeypadClear"),
-  btnKeypadUnlock: document.getElementById("btnKeypadUnlock"),
-  pinErrorMsg: document.getElementById("pinErrorMsg"),
+  pinLockscreen: document.getElementById('pinLockscreen') || document.createElement('div'),
+  pinDigits: [],
+  btnKeypadClear: document.getElementById('btnKeypadClear') || document.createElement('div'),
+  btnKeypadUnlock: document.getElementById('btnKeypadUnlock') || document.createElement('div'),
+  pinErrorMsg: document.getElementById('pinErrorMsg') || document.createElement('div'),
   
   // Add Client
   modalAddClient: document.getElementById("modalAddClient"),
@@ -144,26 +139,26 @@ const DOM = {
   // App Settings
   modalSettings: document.getElementById("modalSettings"),
   btnCloseSettings: document.getElementById("btnCloseSettings"),
-  chkEnablePin: document.getElementById("chkEnablePin"),
-  pinInputGroup: document.getElementById("pinInputGroup"),
-  setupPinCode: document.getElementById("setupPinCode"),
-  selectActiveSeller: document.getElementById("selectActiveSeller"),
-  btnEditSellers: document.getElementById("btnEditSellers"),
-  setupDefaultLimit: document.getElementById("setupDefaultLimit"),
-  setupWarnThreshold: document.getElementById("setupWarnThreshold"),
-  setupPaymentPhone: document.getElementById("setupPaymentPhone"),
-  setupQrFile: document.getElementById("setupQrFile"),
-  qrThumbnailPreview: document.getElementById("qrThumbnailPreview"),
-  btnClearQr: document.getElementById("btnClearQr"),
+  chkEnablePin: document.getElementById('chkEnablePin') || document.createElement('div'),
+  pinInputGroup: document.getElementById('pinInputGroup') || document.createElement('div'),
+  setupPinCode: document.getElementById('setupPinCode') || document.createElement('div'),
+  selectActiveSeller: document.getElementById('selectActiveSeller') || document.createElement('div'),
+  btnEditSellers: document.getElementById('btnEditSellers') || document.createElement('div'),
+  setupDefaultLimit: document.getElementById('setupDefaultLimit') || document.createElement('div'),
+  setupWarnThreshold: document.getElementById('setupWarnThreshold') || document.createElement('div'),
+  setupPaymentPhone: document.getElementById('setupPaymentPhone') || document.createElement('div'),
+  setupQrFile: document.getElementById('setupQrFile') || document.createElement('div'),
+  qrThumbnailPreview: document.getElementById('qrThumbnailPreview') || document.createElement('div'),
+  btnClearQr: document.getElementById('btnClearQr') || document.createElement('div'),
   btnExportBackup: document.getElementById("btnExportBackup"),
   btnImportBackupFile: document.getElementById("btnImportBackupFile"),
   
   // Reports
-  modalReports: document.getElementById("modalReports"),
-  btnCloseReports: document.getElementById("btnCloseReports"),
-  reportTotalOutstanding: document.getElementById("reportTotalOutstanding"),
-  reportDebtorsCount: document.getElementById("reportDebtorsCount"),
-  reportListContainer: document.getElementById("reportListContainer"),
+  modalReports: document.getElementById('modalReports') || document.createElement('div'),
+  btnCloseReports: document.getElementById('btnCloseReports') || document.createElement('div'),
+  reportTotalOutstanding: document.getElementById('reportTotalOutstanding') || document.createElement('div'),
+  reportDebtorsCount: document.getElementById('reportDebtorsCount') || document.createElement('div'),
+  reportListContainer: document.getElementById('reportListContainer') || document.createElement('div'),
   
   // Undo Toast
   toastUndo: document.getElementById("toastUndo"),
@@ -1420,7 +1415,7 @@ function bindEventHandlers() {
   DOM.btnCloseReports.addEventListener("click", () => DOM.modalReports.classList.add("hidden"));
 
   // Settings Panel Triggers
-  DOM.btnOpenSettings.addEventListener("click", () => DOM.modalSettings.classList.remove("hidden"));
+  DOM.btnOpenBackup.addEventListener("click", () => DOM.modalSettings.classList.remove("hidden"));
   DOM.btnCloseSettings.addEventListener("click", () => DOM.modalSettings.classList.add("hidden"));
 
   // PIN security checkbox state
