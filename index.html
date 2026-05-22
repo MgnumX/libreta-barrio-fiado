@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Libreta: Cuaderno de Fiado</title>
+  <meta name="description" content="Gestiona las cuentas de fiado y confianza de tu negocio de barrio de manera fácil, rápida y sin complicaciones desde el cel o la PC.">
+  <!-- Modern Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Top Branding & Global Balance Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-wrapper">
+          <i data-lucide="notebook" class="logo-icon"></i>
+        </div>
+        <div class="brand-info">
+          <h1>Libreta</h1>
+          <p>Cuaderno de Barrio</p>
+        </div>
+      </div>
+      
+      <!-- Global Summary Cards -->
+      <div class="global-metrics">
+        <div class="metric-card shadow-sm">
+          <span class="metric-label">Por Cobrar Total</span>
+          <span class="metric-value text-danger" id="globalDebt">$0.00</span>
+        </div>
+        <div class="metric-card shadow-sm">
+          <span class="metric-label">Clientes Activos</span>
+          <span class="metric-value" id="globalClientsCount">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="workspace-grid">
+
+      <!-- LEFT COLUMN: Client List & Actions (Visible on PC, toggleable on mobile) -->
+      <aside class="sidebar-panel" id="sidebarPanel">
+        <div class="panel-header">
+          <h2>Clientes</h2>
+          <button class="btn btn-primary btn-sm" id="btnOpenAddClient">
+            <i data-lucide="user-plus"></i> Nuevo
+          </button>
+        </div>
+
+        <!-- Search & Quick Command Input -->
+        <div class="search-command-box">
+          <div class="input-wrapper">
+            <i data-lucide="search" class="search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Buscar o usar comandos rápidos...">
+            <button class="info-tooltip-btn" id="btnHelpTooltip" aria-label="Ver comandos rápidos">
+              <i data-lucide="help-circle"></i>
+            </button>
+          </div>
+          
+          <!-- Tooltip Command Guide -->
+          <div class="command-guide-popover hidden" id="commandGuide">
+            <h4>💡 Atajos de Comando Rápido</h4>
+            <p>Escribe directamente en el buscador y presiona <strong>Enter</strong>:</p>
+            <ul>
+              <li><code>nombre -monto [detalle]</code> <br><small>Ej: <code>juan -1500 pan y yerba</code> &rarr; Fía $1500</small></li>
+              <li><code>nombre +monto [detalle]</code> <br><small>Ej: <code>juan +2000 abono cuenta</code> &rarr; Paga $2000</small></li>
+              <li><code>+nombre</code> <br><small>Ej: <code>+Carlos</code> &rarr; Crea nuevo cliente Carlos</small></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Scrollable Clients List -->
+        <div class="clients-list-container" id="clientsList">
+          <!-- Dynamically populated via JS -->
+          <div class="empty-state">
+            <i data-lucide="users" class="empty-icon"></i>
+            <p>No tienes clientes guardados.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT COLUMN: Client Ledger Detail View (Visible on PC, toggleable on mobile) -->
+      <section class="detail-panel" id="detailPanel">
+        <!-- Default State: No selected client -->
+        <div class="empty-detail-state" id="emptyDetailState">
+          <div class="empty-detail-content">
+            <div class="empty-ill-wrapper">
+              <i data-lucide="book-open" class="ill-icon"></i>
+            </div>
+            <h3>Tu cuaderno está listo</h3>
+            <p>Selecciona un cliente de la lista para registrar compras al fiado, pagos rápidos o generar recibos de cobro.</p>
+            <button class="btn btn-outline mobile-only-btn" id="btnMobileBackToList1">
+              <i data-lucide="arrow-left"></i> Ver Clientes
+            </button>
+          </div>
+        </div>
+
+        <!-- Active State: Selected Client Details -->
+        <div class="active-detail-container hidden" id="activeDetailContainer">
+          
+          <!-- Client Header Actions -->
+          <div class="detail-header">
+            <button class="btn-back-arrow" id="btnBackToList" aria-label="Volver a lista">
+              <i data-lucide="chevron-left"></i>
+            </button>
+            <div class="client-profile-summary">
+              <div class="client-avatar" id="clientAvatar">JD</div>
+              <div class="client-meta">
+                <h3 id="clientName">Juan Delgado</h3>
+                <span class="activity-date" id="clientLastActivity">Última compra: Hoy</span>
+              </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="client-actions-group">
+              <button class="btn btn-outline btn-sm" id="btnShareReceipt">
+                <i data-lucide="share-2"></i> Compartir
+              </button>
+              <button class="btn btn-danger-outline btn-sm" id="btnDeleteClient">
+                <i data-lucide="trash-2"></i> Eliminar
+              </button>
+            </div>
+          </div>
+
+          <!-- Client Financial Balance Widget -->
+          <div class="balance-widget shadow-sm" id="balanceWidget">
+            <div class="balance-data">
+              <span class="balance-label">Saldo de Cuenta</span>
+              <h2 id="clientBalance">$0.00</h2>
+              <p id="balanceHelperText">Este cliente no debe dinero.</p>
+            </div>
+            <div class="balance-visual-indicator" id="balanceIndicator">
+              <i data-lucide="check-circle" class="indicator-icon"></i>
+            </div>
+          </div>
+
+          <!-- Transaction Logger Form -->
+          <div class="transaction-form-panel">
+            <h4>Registrar Operación Directa</h4>
+            <form id="transactionForm" autocomplete="off">
+              <div class="form-row">
+                <div class="form-group flex-2">
+                  <label for="transConcept">Detalle / Concepto</label>
+                  <input type="text" id="transConcept" placeholder="Ej: 1kg pan, coca, abono parcial" required>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="transAmount">Monto ($)</label>
+                  <div class="amount-input-wrapper">
+                    <input type="number" id="transAmount" min="1" placeholder="0" required>
+                  </div>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn btn-success flex-1" id="btnRegisterPay">
+                  <i data-lucide="arrow-down-left"></i> Registar Pago (Abono)
+                </button>
+                <button type="button" class="btn btn-danger flex-1" id="btnRegisterDebt">
+                  <i data-lucide="arrow-up-right"></i> Registrar Fiado (Deuda)
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Detailed Ledger History Logs -->
+          <div class="ledger-history-section">
+            <div class="history-header">
+              <h4>Historial de Movimientos</h4>
+              <button class="btn-clear-history" id="btnClearHistory">Borrar Historial</button>
+            </div>
+            <div class="history-list" id="historyList">
+              <!-- Dynamically populated via JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MOBILE NAVIGATION BOTTOM TAB-BAR (Visible on screens <= 768px) -->
+    <nav class="mobile-navbar">
+      <button class="nav-tab active" id="tabClients">
+        <i data-lucide="users"></i>
+        <span>Clientes</span>
+      </button>
+      <button class="nav-tab" id="tabDetail">
+        <i data-lucide="receipt"></i>
+        <span>Detalle Cuenta</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- MODALS SYSTEM -->
+
+  <!-- Modal A: Create New Client -->
+  <div class="modal-overlay hidden" id="modalAddClient">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Nuevo Cliente</h3>
+        <button class="close-modal-btn" id="btnCloseAddClient" aria-label="Cerrar modal">&times;</button>
+      </div>
+      <form id="addClientForm" autocomplete="off">
+        <div class="form-group">
+          <label for="newClientName">Nombre Completo</label>
+          <input type="text" id="newClientName" placeholder="Ej: Carlos Gómez" required>
+        </div>
+        <div class="form-group">
+          <label for="newClientPhone">Teléfono / WhatsApp (Opcional)</label>
+          <input type="tel" id="newClientPhone" placeholder="Ej: +5491123456789">
+          <small class="form-help">Ingresa el código de país. Ej: +54 (Argentina), +57 (Colombia), +52 (México)</small>
+        </div>
+        <div class="form-group">
+          <label for="newClientInitialBalance">Saldo Inicial (Opcional)</label>
+          <div class="initial-balance-select">
+            <input type="number" id="newClientInitialBalance" placeholder="0" value="0">
+            <select id="newClientInitialType">
+              <option value="debt">Debe (Deuda)</option>
+              <option value="credit">A favor (Abono)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Agregar a mi Libreta</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal B: Share Receipt / Invoice and QR Generator -->
+  <div class="modal-overlay hidden" id="modalShareReceipt">
+    <div class="modal-card receipt-modal-card">
+      <div class="modal-header">
+        <h3>Compartir Estado de Cuenta</h3>
+        <button class="close-modal-btn" id="btnCloseShareReceipt" aria-label="Cerrar modal">&times;</button>
+      </div>
+      
+      <!-- Interactive Receipt Preview -->
+      <div class="receipt-preview-container" id="receiptPreview">
+        <div class="receipt-header">
+          <div class="receipt-brand">
+            <i data-lucide="notebook" class="receipt-brand-icon"></i>
+            <span>Libreta de Confianza</span>
+          </div>
+          <div class="receipt-date" id="receiptDate">Fecha: 22/05/2026</div>
+        </div>
+        <div class="receipt-divider"></div>
+        
+        <div class="receipt-body">
+          <p class="receipt-client-label">CLIENTE:</p>
+          <h4 id="receiptClientName">Juan Delgado</h4>
+          <p class="receipt-status-text" id="receiptStatusSummary">Deuda acumulada actual:</p>
+          <div class="receipt-total-due" id="receiptTotalDue">$0.00</div>
+          
+          <!-- Mock QR Code payment generator -->
+          <div class="qr-payment-box" id="qrContainer">
+            <div class="qr-mock-code" id="qrMockGraphic">
+              <!-- Dynamically generated SVG representation -->
+              <div class="qr-scanner-effect"></div>
+            </div>
+            <p class="qr-payment-label"><i data-lucide="qr-code"></i> Escanear para abonar rápido</p>
+            <span class="qr-mock-provider" id="qrMockProvider">Mercado Pago / Transferencia Directa</span>
+          </div>
+        </div>
+        
+        <div class="receipt-divider"></div>
+        <div class="receipt-footer">
+          <p>¡Gracias por tu confianza vecinal!</p>
+          <small>Libreta: Tu cuaderno de barrio digital</small>
+        </div>
+      </div>
+
+      <!-- Action buttons to share -->
+      <div class="receipt-action-buttons">
+        <button class="btn btn-success btn-block" id="btnShareWhatsApp">
+          <i data-lucide="message-square"></i> Enviar por WhatsApp
+        </button>
+        <button class="btn btn-outline btn-block" id="btnCopyReceiptText">
+          <i data-lucide="copy"></i> Copiar Resumen de Texto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Main Controller -->
+  <script src="app.js"></script>
+</body>
+</html>
