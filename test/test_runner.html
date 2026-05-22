@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Libreta: Parser Unit Tests</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 0.5rem;
+      color: #1e293b;
+    }
+    .test-summary {
+      background: #fff;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 1.5rem;
+      display: flex;
+      gap: 2rem;
+      font-weight: 600;
+    }
+    .text-success { color: #10b981; }
+    .text-danger { color: #ef4444; }
+    .test-case {
+      background: #fff;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      border-left: 4px solid #cbd5e1;
+      margin-bottom: 0.5rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .test-case.pass {
+      border-left-color: #10b981;
+    }
+    .test-case.fail {
+      border-left-color: #ef4444;
+      background: #fef2f2;
+    }
+    .test-name {
+      font-weight: 500;
+    }
+    .test-details {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 2px;
+      font-family: monospace;
+    }
+    .badge {
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+    .badge.pass { background: #d1fae5; color: #065f46; }
+    .badge.fail { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+
+  <h1>Pruebas Unitarias: Intérprete y Parser de Comandos</h1>
+  
+  <div class="test-summary">
+    <div>Total: <span id="total-count">0</span></div>
+    <div>Pasaron: <span id="pass-count" class="text-success">0</span></div>
+    <div>Fallaron: <span id="fail-count" class="text-danger">0</span></div>
+  </div>
+
+  <div id="test-results">
+    <!-- Test results injected here -->
+  </div>
+
+  <script type="module">
+    import { parseAmount, parseCommandString, findMatchingClients } from '../parser.js';
+
+    const testResultsContainer = document.getElementById("test-results");
+    let totalTests = 0;
+    let passedTests = 0;
+
+    function assert(name, expected, actual) {
+      totalTests++;
+      const isOk = JSON.stringify(expected) === JSON.stringify(actual);
+      if (isOk) passedTests++;
+
+      const div = document.createElement("div");
+      div.className = `test-case ${isOk ? "pass" : "fail"}`;
+      div.innerHTML = `
+        <div>
+          <div class="test-name">${name}</div>
+          <div class="test-details">
+            Esperado: ${JSON.stringify(expected)} <br>
+            Obtenido: ${JSON.stringify(actual)}
+          </div>
+        </div>
+        <span class="badge ${isOk ? "pass" : "fail"}">${isOk ? "PASÓ" : "FALLÓ"}</span>
+      `;
+      testResultsContainer.appendChild(div);
+    }
+
+    // Run Suite
+    try {
+      // 1. Tests for parseAmount (Peruvian formats)
+      assert("Parser de montos - Simple entero", 1500, parseAmount("1500"));
+      assert("Parser de montos - Decimal con punto", 1500.50, parseAmount("1500.50"));
+      assert("Parser de montos - Coma miles, punto decimal (US/PE)", 1500.75, parseAmount("1,500.75"));
+      assert("Parser de montos - Punto miles, coma decimal (EU/PE)", 1500.25, parseAmount("1.500,25"));
+      assert("Parser de montos - Solo coma decimal", 1500.50, parseAmount("1500,50"));
+      assert("Parser de montos - Espacios alrededor", 450, parseAmount("  450  "));
+
+      // 2. Tests for parseCommandString (Tokenizer)
+      assert("Tokenizer - Crear cliente con '+'", 
+        { isClientCreate: true, isTransaction: false, clientName: "José María", action: null, amount: 0, concept: "" },
+        parseCommandString("+José María")
+      );
+
+      assert("Tokenizer - Transacción de cargo (deuda)", 
+        { isClientCreate: false, isTransaction: true, clientName: "Juan Quispe", action: "-", amount: 1500.50, concept: "aceite y arroz" },
+        parseCommandString("Juan Quispe -1,500.50 aceite y arroz")
+      );
+
+      assert("Tokenizer - Transacción de abono (pago)", 
+        { isClientCreate: false, isTransaction: true, clientName: "Carlos Gómez", action: "+", amount: 200, concept: "abono a cuenta" },
+        parseCommandString("Carlos Gómez +200 abono a cuenta")
+      );
+
+      assert("Tokenizer - Transacción sin concepto", 
+        { isClientCreate: false, isTransaction: true, clientName: "María", action: "-", amount: 45, concept: "" },
+        parseCommandString("María -45")
+      );
+
+      assert("Tokenizer - Nombre compuesto y espaciado", 
+        { isClientCreate: false, isTransaction: true, clientName: "Don José Carlos", action: "-", amount: 100, concept: "pilas" },
+        parseCommandString("Don José Carlos -100 pilas")
+      );
+
+      // 3. Tests for findMatchingClients (Fuzzy matching)
+      const mockClients = [
+        { name: "Juan Delgado" },
+        { name: "María Quispe" },
+        { name: "Don José Carlos" },
+        { name: "Elena Ramos" },
+        { name: "Carlos Gómez" }
+      ];
+
+      assert("Fuzzy Match - Exacto ignorando mayúsculas", 
+        [{ name: "Juan Delgado" }],
+        findMatchingClients("juan delgado", mockClients)
+      );
+
+      assert("Fuzzy Match - Ignorando tildes (acentos)", 
+        [{ name: "María Quispe" }],
+        findMatchingClients("maria", mockClients)
+      );
+
+      assert("Fuzzy Match - Prefijo 'Carl'", 
+        [{ name: "Carlos Gómez" }, { name: "Don José Carlos" }],
+        findMatchingClients("carl", mockClients)
+      );
+
+      assert("Fuzzy Match - Subcadena 'del'", 
+        [{ name: "Juan Delgado" }],
+        findMatchingClients("del", mockClients)
+      );
+
+      assert("Fuzzy Match - Sin coincidencia", 
+        [],
+        findMatchingClients("xzy", mockClients)
+      );
+
+      // Update counters
+      document.getElementById("total-count").textContent = totalTests;
+      document.getElementById("pass-count").textContent = passedTests;
+      document.getElementById("fail-count").textContent = totalTests - passedTests;
+
+    } catch (e) {
+      console.error(e);
+      const errDiv = document.createElement("div");
+      errDiv.className = "test-case fail";
+      errDiv.innerHTML = `<div><strong>Error al ejecutar la suite:</strong> ${e.message}</div>`;
+      testResultsContainer.appendChild(errDiv);
+    }
+  </script>
+</body>
+</html>

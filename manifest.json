@@ -1,0 +1,23 @@
+{
+  "name": "Libreta: Cuaderno de Fiado",
+  "short_name": "Libreta",
+  "description": "Tu cuaderno digital de fiado y deudas de confianza para bodegas y tiendas.",
+  "start_url": "./index.html",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

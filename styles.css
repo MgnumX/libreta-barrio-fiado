@@ -1277,3 +1277,565 @@ input, button, select {
     padding: 0.75rem;
   }
 }
+
+/* ==========================================================================
+   NEW UI COMPONENT STYLES (PIN, REPORTS, TOASTS, AMBIGUITY, AND ANIMATIONS)
+   ========================================================================== */
+
+/* 1. Security PIN Lockscreen */
+.pin-lock-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  backdrop-filter: blur(12px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  transition: opacity 0.3s ease;
+}
+
+.pin-lock-overlay-hidden {
+  opacity: 0;
+  pointer-events: none;
+  display: none !important;
+}
+
+.pin-card {
+  background: var(--white);
+  padding: 2rem 2.5rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  border: 1px solid var(--border);
+  animation: modal-slide 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pin-lock-icon {
+  width: 44px;
+  height: 44px;
+  color: var(--secondary);
+  background-color: var(--secondary-light);
+  padding: 0.75rem;
+  border-radius: 50%;
+  margin-bottom: 1rem;
+}
+
+.pin-card h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--dark);
+  margin-bottom: 0.25rem;
+}
+
+.pin-card p {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+.pin-inputs-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.pin-digit {
+  width: 50px;
+  height: 50px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border);
+  background: var(--light);
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--dark);
+  transition: var(--transition);
+}
+
+.pin-digit.filled {
+  border-color: var(--secondary);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.keypad-btn {
+  background: var(--light);
+  border: 1px solid var(--border);
+  color: var(--dark);
+  font-size: 1.2rem;
+  font-weight: 600;
+  height: 54px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: var(--transition);
+}
+
+.keypad-btn:hover {
+  background: var(--border);
+  transform: scale(1.02);
+}
+
+.keypad-btn:active {
+  background: #cbd5e1;
+}
+
+.keypad-btn.text-danger-color {
+  color: var(--danger);
+  background: var(--danger-light);
+  border-color: rgba(239, 68, 68, 0.1);
+}
+
+.keypad-btn.text-danger-color:hover {
+  background: #fca5a5;
+}
+
+.keypad-btn.text-success-color {
+  color: var(--primary);
+  background: var(--primary-light);
+  border-color: rgba(16, 185, 129, 0.1);
+}
+
+.keypad-btn.text-success-color:hover {
+  background: #6ee7b7;
+}
+
+.pin-error {
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-top: 1rem;
+}
+
+/* 2. Scrollable Settings Modals */
+.settings-modal-card {
+  max-width: 500px !important;
+}
+
+.settings-scroll-container {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.settings-section {
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.settings-section h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--dark);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-section h4 i {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-wrapper input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.checkbox-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--dark);
+}
+
+.qr-thumbnail-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--primary-light);
+  border: 1px solid rgba(16, 185, 129, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+
+/* 3. Morosity and Accounts Receivable Reports Modal */
+.reports-modal-card {
+  max-width: 500px !important;
+}
+
+.report-stats {
+  display: flex;
+  background: var(--light);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-item {
+  flex: 1;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-item:first-child {
+  border-right: 1px solid var(--border);
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+.report-list-section h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.75rem;
+}
+
+.report-table-header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  border-bottom: 2px solid var(--border);
+}
+
+.report-list-container {
+  max-height: 45vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0.5rem 0;
+}
+
+.report-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  align-items: center;
+  padding: 0.75rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+
+.report-row:hover {
+  border-color: var(--danger);
+  transform: translateY(-1px);
+}
+
+.report-row-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.report-row-name strong {
+  font-size: 0.85rem;
+  color: var(--dark);
+}
+
+.report-row-phone {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.report-row-activity {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.report-row-total {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* 4. Floating Toast Undo Alert */
+.toast-undo {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--dark);
+  color: var(--white);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+  max-width: 400px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  animation: toast-slide-up 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes toast-slide-up {
+  from { transform: translate(-50%, 20px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+.toast-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.toast-icon {
+  color: var(--primary);
+  width: 18px;
+  height: 18px;
+  margin-right: 0.5rem;
+  flex-shrink: 0;
+}
+
+#toastMessage {
+  font-size: 0.8rem;
+  font-weight: 500;
+  flex: 1;
+}
+
+.btn-undo {
+  background: transparent;
+  border: none;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+
+.btn-undo:hover {
+  background: rgba(16, 185, 129, 0.15);
+}
+
+.toast-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background-color: var(--primary);
+  width: 100%;
+}
+
+/* 5. Ambiguity Resolver List items */
+.ambiguity-matches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.ambiguity-match-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem;
+  background: var(--light);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+
+.ambiguity-match-item:hover {
+  background: var(--white);
+  border-color: var(--secondary);
+}
+
+.match-info h5 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--dark);
+}
+
+.match-info small {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* 6. Limits, warnings and alerts */
+.credit-alert-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--danger-light);
+  color: var(--danger-dark);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 1rem;
+  margin: 0 1.25rem 0.5rem 1.25rem;
+  font-size: 0.75rem;
+}
+
+.credit-alert-banner i {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.debt-warning-row {
+  background-color: var(--danger-light) !important;
+}
+
+.debt-warning-row:hover {
+  background-color: #fee2e2 !important;
+}
+
+.debt-warning-row.active {
+  background-color: #fca5a5 !important;
+  border-left-color: var(--danger) !important;
+}
+
+.row-avatar.has-debt.critical {
+  background-color: var(--danger) !important;
+  color: var(--white) !important;
+}
+
+.row-alert-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--danger);
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.client-row-name {
+  display: flex;
+  align-items: center;
+}
+
+/* 7. Auditing logs badge */
+.audit-badge {
+  font-size: 0.65rem;
+  color: var(--muted);
+  font-weight: 600;
+  background: var(--light);
+  padding: 1px 4px;
+  border-radius: 3px;
+  margin-left: 4px;
+}
+
+/* 8. Balance widget critical debts */
+.balance-widget.debt-critical-active {
+  background-color: #fee2e2;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.balance-widget.debt-critical-active h2 {
+  color: var(--danger-dark);
+}
+
+.balance-widget.debt-critical-active .balance-visual-indicator {
+  background-color: var(--danger-dark);
+}
+
+/* 9. Animations */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.shake-animation {
+  animation: shake 0.2s ease-in-out 2;
+}
+
+.flash-success {
+  animation: flash-green 0.5s ease-out;
+}
+
+@keyframes flash-green {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); border-color: var(--primary); }
+  70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); border-color: var(--primary); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* 10. QR Graphics styling */
+.qr-code-graphic {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 0.5rem auto;
+  border: 1px solid var(--border);
+  background: var(--light);
+  border-radius: var(--radius-sm);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Adjustments for desktop/tablet media queries */
+@media (min-width: 769px) {
+  .toast-undo {
+    bottom: 24px;
+    left: auto;
+    right: 24px;
+    transform: none;
+  }
+  @keyframes toast-slide-up {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}
+
