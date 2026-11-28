@@ -1549,6 +1549,11 @@ function bindEventHandlers() {
   DOM.btnImportBackupFile.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (file) {
+      if (!window.confirm("Restaurar esta copia reemplazará los clientes y actualizará los ajustes incluidos en el archivo. ¿Quieres continuar?")) {
+        e.target.value = "";
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = async (event) => {
         try {
@@ -1569,6 +1574,8 @@ function bindEventHandlers() {
           }
         } catch (err) {
           alert("Error: Archivo de respaldo no válido. " + err.message);
+        } finally {
+          e.target.value = "";
         }
       };
       reader.readAsText(file);

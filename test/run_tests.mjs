@@ -4,6 +4,7 @@
  */
 
 import { parseAmount, parseCommandString, findMatchingClients, calculateSimilarityScore } from '../parser.js';
+import { ClientRepository, importDatabaseBackup } from '../db.js';
 
 let totalTests = 0;
 let passedTests = 0;
@@ -98,6 +99,107 @@ try {
   assert("Certeza de Similitud - Prefijo (starts with)", 6 / 12, calculateSimilarityScore("Carlos", "Carlos Gómez"));
   assert("Certeza de Similitud - Contiene (includes but not prefix)", 0.8 * (5 / 15), calculateSimilarityScore("Gómez", "Carlos Gómez R."));
   assert("Certeza de Similitud - No coincide", 0, calculateSimilarityScore("xyz", "Carlos Gómez"));
+
+  // 5. Backup restore tests using a small in-memory IndexedDB test double
+  const storedData = {
+    clients: [{ id: "existing-1", name: "Cliente existente", balance: -25, history: [] }],
+    settings: new Map([["active_seller", "Papá"], ["pin_enabled", true], ["device_salt", "local-salt"]])
+  };
+  let indexedDBOpenCalls = 0;
+  let failOnClientWrite = 0;
+  const fakeDatabase = {
+    transaction(storeNames, mode) {
+      const transaction = { error: null, aborted: false };
+      const workingData = {
+        clients: [...storedData.clients],
+        settings: new Map(storedData.settings)
+      };
+      const stores = Array.isArray(storeNames) ? storeNames : [storeNames];
+      transaction.objectStore = (storeName) => {
+        if (!stores.includes(storeName)) throw new Error(`Store ${storeName} is not in this transaction`);
+        return {
+          clear() {
+            if (mode !== "readwrite") throw new Error("Readonly transaction");
+            if (storeName === "clients") workingData.clients = [];
+            else workingData.settings.clear();
+          },
+          put(value, key) {
+            if (mode !== "readwrite") throw new Error("Readonly transaction");
+            if (storeName === "clients") {
+              if (failOnClientWrite > 0 && --failOnClientWrite === 0) throw new Error("Simulated storage failure");
+              if (!value || typeof value.id !== "string" || !value.id) throw new Error("DataError: missing client id");
+              const index = workingData.clients.findIndex(client => client.id === value.id);
+              if (index === -1) workingData.clients.push(value);
+              else workingData.clients[index] = value;
+            } else {
+              workingData.settings.set(key, value);
+            }
+          },
+          getAll() {
+            const request = { result: storeName === "clients" ? [...workingData.clients] : [...workingData.settings.values()] };
+            queueMicrotask(() => request.onsuccess?.({ target: request }));
+            return request;
+          }
+        };
+      };
+      transaction.abort = () => {
+        transaction.aborted = true;
+        transaction.error = new Error("Simulated transaction abort");
+        queueMicrotask(() => transaction.onabort?.());
+      };
+      queueMicrotask(() => {
+        if (transaction.aborted) return;
+        if (mode === "readwrite") {
+          storedData.clients = workingData.clients;
+          storedData.settings = workingData.settings;
+        }
+        transaction.oncomplete?.();
+      });
+      return transaction;
+    }
+  };
+  globalThis.indexedDB = {
+    open() {
+      indexedDBOpenCalls++;
+      const request = { result: fakeDatabase };
+      queueMicrotask(() => request.onsuccess?.({ target: request }));
+      return request;
+    }
+  };
+
+  let invalidBackupRejected = false;
+  try {
+    await importDatabaseBackup(JSON.stringify({ clients: [{ id: "broken-1" }] }));
+  } catch {
+    invalidBackupRejected = true;
+  }
+  assert("Respaldo inválido se rechaza antes de abrir IndexedDB", true, invalidBackupRejected && indexedDBOpenCalls === 0);
+  assert("Respaldo inválido conserva los clientes existentes", [{ id: "existing-1", name: "Cliente existente", balance: -25, history: [] }], await ClientRepository.getAll());
+
+  const restored = await importDatabaseBackup(JSON.stringify({
+    clients: [{ id: "restored-1", name: "Cliente restaurado", balance: -10, history: [] }],
+    settings: { active_seller: "Mamá" }
+  }));
+  assert("Respaldo válido termina la restauración", true, restored);
+  assert("Respaldo válido reemplaza los clientes", [{ id: "restored-1", name: "Cliente restaurado", balance: -10, history: [] }], storedData.clients);
+  assert("Respaldo válido actualiza los ajustes incluidos y conserva los locales", [["active_seller", "Mamá"], ["pin_enabled", true], ["device_salt", "local-salt"]], [...storedData.settings.entries()]);
+
+  failOnClientWrite = 2;
+  let failedRestoreRejected = false;
+  try {
+    await importDatabaseBackup(JSON.stringify({
+      clients: [
+        { id: "partial-1", name: "No debe guardarse", balance: 0, history: [] },
+        { id: "partial-2", name: "Debe abortar", balance: 0, history: [] }
+      ],
+      settings: { active_seller: "Hijo" }
+    }));
+  } catch {
+    failedRestoreRejected = true;
+  }
+  assert("Error de escritura aborta la restauración", true, failedRestoreRejected);
+  assert("Error de escritura conserva los clientes previos", [{ id: "restored-1", name: "Cliente restaurado", balance: -10, history: [] }], storedData.clients);
+  assert("Error de escritura conserva también los ajustes previos", [["active_seller", "Mamá"], ["pin_enabled", true], ["device_salt", "local-salt"]], [...storedData.settings.entries()]);
 
   console.log(`\n=== RESUMEN DE PRUEBAS ===`);
   console.log(`Total: ${totalTests}`);

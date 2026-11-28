@@ -174,32 +174,89 @@ export async function exportDatabaseBackup() {
   return JSON.stringify(backupData, null, 2);
 }
 
+export function validateDatabaseBackup(backupData) {
+  if (!backupData || typeof backupData !== "object" || Array.isArray(backupData)) {
+    throw new Error("Invalid backup format: expected an object");
+  }
+  if (!Array.isArray(backupData.clients)) {
+    throw new Error("Invalid backup format: clients list missing");
+  }
+
+  const clientIds = new Set();
+  backupData.clients.forEach((client, index) => {
+    if (!client || typeof client !== "object" || Array.isArray(client)) {
+      throw new Error(`Invalid backup format: client ${index + 1} must be an object`);
+    }
+    if (typeof client.id !== "string" || !client.id.trim()) {
+      throw new Error(`Invalid backup format: client ${index + 1} has no valid id`);
+    }
+    if (typeof client.name !== "string" || !client.name.trim()) {
+      throw new Error(`Invalid backup format: client ${client.id} has no valid name`);
+    }
+    if (client.balance !== undefined && (typeof client.balance !== "number" || !Number.isFinite(client.balance))) {
+      throw new Error(`Invalid backup format: client ${client.id} has an invalid balance`);
+    }
+    if (client.history !== undefined && !Array.isArray(client.history)) {
+      throw new Error(`Invalid backup format: client ${client.id} has invalid history`);
+    }
+    if (clientIds.has(client.id)) {
+      throw new Error(`Invalid backup format: duplicate client id ${client.id}`);
+    }
+    clientIds.add(client.id);
+  });
+
+  if (backupData.settings !== undefined &&
+      (!backupData.settings || typeof backupData.settings !== "object" || Array.isArray(backupData.settings))) {
+    throw new Error("Invalid backup format: settings must be an object");
+  }
+
+  return backupData;
+}
+
 export async function importDatabaseBackup(jsonString) {
   try {
-    const backupData = JSON.parse(jsonString);
-    if (!backupData.clients || !Array.isArray(backupData.clients)) {
-      throw new Error("Invalid backup format: clients list missing");
-    }
+    const backupData = validateDatabaseBackup(JSON.parse(jsonString));
+    const db = await openDatabase();
 
-    // 1. Wipe current databases
-    await ClientRepository.clearAll();
+    // Clear and restore inside one transaction: IndexedDB rolls back every write on failure.
+    const stores = backupData.settings === undefined ? ["clients"] : ["clients", "settings"];
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction(stores, "readwrite");
+      let settled = false;
+      const fail = error => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+      };
+      transaction.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        resolve(true);
+      };
+      transaction.onerror = () => fail(transaction.error || new Error("IndexedDB restore failed"));
+      transaction.onabort = () => fail(transaction.error || new Error("IndexedDB restore was aborted"));
 
-    // 2. Restore clients
-    for (const client of backupData.clients) {
-      await ClientRepository.save(client);
-    }
+      try {
+        const clientsStore = transaction.objectStore("clients");
+        clientsStore.clear();
+        backupData.clients.forEach(client => clientsStore.put(client));
 
-    // 3. Restore settings
-    if (backupData.settings) {
-      const keys = Object.keys(backupData.settings);
-      for (const key of keys) {
-        await SettingsRepository.set(key, backupData.settings[key]);
+        if (backupData.settings !== undefined) {
+          const settingsStore = transaction.objectStore("settings");
+          Object.entries(backupData.settings).forEach(([key, value]) => settingsStore.put(value, key));
+        }
+      } catch (error) {
+        try {
+          transaction.abort();
+        } catch {
+          // The transaction may already be inactive; reject with the original write error.
+        }
+        fail(error);
       }
-    }
-    return true;
+    });
   } catch (e) {
     console.error("Backup restoration failed", e);
-    throw new Error("Error parsing backup JSON file: " + e.message);
+    throw new Error("Error importing backup: " + e.message);
   }
 }
 
