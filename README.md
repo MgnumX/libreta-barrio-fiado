@@ -1,48 +1,74 @@
 # Libreta (Barrio Fiado)
 
-Offline-first store credit PWA for neighborhood grocery shops (*bodegas*) in Peru. Replaces paper credit notebooks with a single command bar, local IndexedDB persistence, and WhatsApp collection receipts, with no backend server.
+Zero-dependency, 100% offline-first store credit PWA for neighborhood shops (*bodegas*) across Latin America. Replaces paper credit notebooks with a command bar, local IndexedDB persistence, overdue tracking, CSV export, and WhatsApp collection receipts.
 
 [![Tests](https://github.com/MgnumX/libreta-barrio-fiado/actions/workflows/tests.yml/badge.svg)](https://github.com/MgnumX/libreta-barrio-fiado/actions/workflows/tests.yml)
 
 **Live PWA:** [mgnumx.github.io/libreta-barrio-fiado](https://mgnumx.github.io/libreta-barrio-fiado/) · **Case study:** [mgnumx.github.io/work/libreta-barrio-fiado](https://mgnumx.github.io/work/libreta-barrio-fiado/)
 
+![Libreta desktop workspace showing overdue client alert, credit limit bar, and quick command input](assets/preview-desktop.png)
+
 ## Why Libreta
 
-Cloud POS tools break when mobile signal drops and bury quick credit entries behind multiple screens. Libreta opens from the phone home screen, works offline via a Service Worker, and parses mixed Peruvian/LATAM number formats (`1,500.50` or `1.500,50`) plus diacritic-insensitive client names (`jose` matches `José`).
+Cloud POS apps stall when mobile signal drops and lock simple credit entries behind multi-screen menus. Libreta loads zero external CDNs (all SVG icons, styles, and logic ship locally), installs from any phone browser, and includes a one-click demo dataset (**Cargar bodega demo**) so evaluators can test every workflow in seconds.
+
+## Key capabilities
+
+- **True 100% offline PWA:** Zero external runtime requests, Service Worker (`sw.js`) cache-first with navigation fallback, and compressed local icons.
+- **Quick command bar (`/`):** Create customers, record credit (*fiado*), and log payments (*abono*) with mixed LATAM decimals (`1,500.50` or `1.500,50`) and diacritic-insensitive matching (`jose` matches `José`).
+- **Collections & CSV export:** Filter by `Con deuda`, `Límite`, or `Morosos` (configurable overdue days), copy a formatted WhatsApp collection summary, or download an RFC-4180 UTF-8 CSV for Excel.
+- **Multi-currency LATAM settings:** Switch between `PEN (S/)`, `MXN`, `COP`, `ARS`, `CLP`, `USD`, and `EUR`, customize store name, and store a local payment QR image.
+- **Safe ledger & Undo:** Delete individual transactions with automatic balance recalculation, 5.5-second Undo (`Ctrl+Z`), and XSS-escaped rendering.
+
+| Desktop & mobile responsive views |
+| --- |
+| <img src="assets/preview-mobile.png" alt="Libreta mobile view showing client list, filter chips, and overdue badges" width="320"> |
 
 ## Quick command syntax
 
-Type directly into the search/command bar and press **Enter**:
+Type in the search/command bar and press **Enter** (press `/` anywhere to focus):
 
 | Command | Example | Effect |
 | --- | --- | --- |
 | Create customer | `+Carlos Gómez` | Adds a new customer ledger |
-| Record credit (*fiado*) | `Juan -15.50 pan y arroz` | Adds a debt entry to matching customer |
-| Record payment (*abono*) | `Carlos +20 abono yape` | Registers a payment toward balance |
+| Record credit (*fiado*) | `juan -15.50 pan y arroz` | Adds a debt entry to matching customer |
+| Record payment (*abono*) | `juan +20 abono yape` | Registers a payment toward balance |
 
 ## Architecture
 
-- **Zero framework:** Vanilla ES modules (`app.js`, `db.js`, `parser.js`, `patch.js`, `ui.js`) + `styles.css`.
-- **Offline storage:** IndexedDB (`LibretaBarrioDB_v2`) for clients and settings, plus JSON backup/restore.
-- **Offline shell:** Service Worker (`sw.js`) caches app shell assets for offline use.
+```text
+index.html, styles.css, sw.js, app.js
+parser.js              # Command tokenizer, LATAM decimal parser, fuzzy match
+src/
+  icons.js             # Inline SVG icon registry (zero CDN)
+  format.js            # Anti-XSS escaping, multi-currency, WhatsApp & RFC-4180 CSV
+  ledger.js            # Pure balance, over-limit, overdue & portfolio logic
+  store.js             # IndexedDB (LibretaBarrioDB_v2) + JSON backup + 5-client demo
+  ui.js                # DOM controller, modals, filters & keyboard shortcuts
+test/
+  run_tests.mjs        # 54 zero-dependency Node unit tests
+  e2e.spec.mjs         # 5 Playwright E2E specs (including offline reload & anti-XSS)
+```
 
 ## Run locally & test
 
-Requires Node.js 18+ for the unit test suite (no external npm dependencies):
+Requires Node.js 18+ (`npm test` requires zero installed packages):
 
 ```bash
-npm test
+npm test              # 54 unit tests (parser, ledger, CSV, XSS, currency)
+npm install
+npm run test:e2e      # 5 Playwright E2E specs (0 external requests + offline reload)
 ```
 
-To serve the static PWA locally:
+Serve locally for manual testing:
 
 ```bash
-python3 -m http.server 8080
+node test/serve.mjs   # http://127.0.0.1:4173
 ```
 
 ## Status & limits
 
-Active beta deployed on GitHub Pages. Data lives strictly in the device browser's IndexedDB: clearing browser storage without exporting a JSON backup deletes records, and multi-device sync is not implemented.
+Active `v2.0.0` deployed on GitHub Pages. Data lives strictly in the device browser's IndexedDB: clearing browser storage without downloading a JSON backup deletes records, and multi-device cloud sync is intentionally out of scope.
 
 ## License
 

@@ -4,183 +4,180 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Libreta: Cuaderno de Fiado</title>
-  <meta name="description" content="Gestiona las cuentas de fiado y confianza de tu negocio de barrio de manera fácil, rápida y sin deudas perdidas.">
-  
-  <!-- PWA Headers -->
+  <meta name="description" content="Cuaderno digital de fiado 100% offline para bodegas y tiendas de barrio en Latinoamérica.">
+
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#10b981">
   <link rel="apple-touch-icon" href="icon-192.png">
-  
-  <!-- Modern Typography -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- QRCode Library -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-  
-  <!-- Main Stylesheet -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-  <!-- App Wrapper (hidden until PIN is verified, if active) -->
   <div class="app-container" id="appMainContainer">
-    
-    <!-- Top Branding & Global Balance Header -->
     <header class="app-header">
       <div class="header-left">
         <div class="logo-wrapper">
-          <i data-lucide="notebook" class="logo-icon"></i>
+          <span data-icon="notebook" data-icon-class="logo-icon"></span>
         </div>
         <div class="brand-info">
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="brand-title-row">
             <h1>Libreta</h1>
-            <span class="badge-quillabamba">Beta Quillabamba</span>
+            <span class="badge-quillabamba" id="storeBadge">Mi Bodega</span>
           </div>
-          <p>Cuaderno de Barrio</p>
+          <p>Cuaderno de Fiado Offline</p>
         </div>
       </div>
-      
-      <!-- Global Summary Cards -->
+
       <div class="global-metrics">
         <div class="metric-card shadow-sm">
-          <span class="metric-label"><i data-lucide="alert-octagon"></i> Por Cobrar Total</span>
-          <span class="metric-value text-danger" id="globalDebt">$0.00</span>
+          <span class="metric-label"><span data-icon="alert-octagon"></span> Por Cobrar</span>
+          <span class="metric-value text-danger" id="globalDebt">S/ 0.00</span>
         </div>
         <div class="metric-card shadow-sm">
-          <span class="metric-label">Clientes Activos</span>
+          <span class="metric-label">Clientes</span>
           <span class="metric-value" id="globalClientsCount">0</span>
         </div>
-        
-        <!-- Backup Launcher -->
-        <button class="btn btn-outline" id="btnOpenBackup" aria-label="Respaldos">
-          <i data-lucide="database"></i>
+        <div class="metric-card shadow-sm metric-card-warn">
+          <span class="metric-label">Morosos</span>
+          <span class="metric-value text-warn" id="globalOverdueCount">0</span>
+        </div>
+
+        <button class="btn btn-outline" id="btnOpenReports" aria-label="Cuentas por cobrar" title="Cuentas por cobrar y CSV">
+          <span data-icon="receipt"></span>
+          <span class="btn-label-desktop">Cobranza</span>
+        </button>
+
+        <button class="btn btn-outline" id="btnOpenSettings" aria-label="Ajustes y respaldos" title="Ajustes, moneda y respaldos">
+          <span data-icon="settings"></span>
         </button>
       </div>
     </header>
 
-    <!-- Main Workspace Grid -->
     <main class="workspace-grid">
-
-      <!-- LEFT SIDEBAR: Client List & Searches -->
       <aside class="sidebar-panel" id="sidebarPanel">
         <div class="panel-header">
           <h2>Clientes</h2>
           <div class="panel-actions">
             <button class="btn btn-primary btn-sm" id="btnOpenAddClient">
-              <i data-lucide="user-plus"></i> Nuevo
+              <span data-icon="user-plus"></span> Nuevo
             </button>
           </div>
         </div>
 
-        <!-- Search & Command Input Console -->
         <div class="search-command-box">
           <div class="input-wrapper">
-            <i data-lucide="search" class="search-icon"></i>
-            <input type="text" id="searchInput" placeholder="Buscar o usar comandos rápidos...">
-            <button class="info-tooltip-btn" id="btnHelpTooltip" aria-label="Ver comandos rápidos">
-              <i data-lucide="help-circle"></i>
+            <span data-icon="search" data-icon-class="search-icon"></span>
+            <input type="text" id="searchInput" placeholder="Buscar o comando (/): juan -15 arroz" autocomplete="off">
+            <button class="info-tooltip-btn" id="btnHelpTooltip" type="button" aria-label="Ver comandos rápidos">
+              <span data-icon="help-circle"></span>
             </button>
           </div>
-          
-          <!-- Tooltip Command Guide -->
+
+          <div class="filter-chips-row" id="filterChipsRow" role="tablist" aria-label="Filtrar clientes">
+            <button type="button" class="filter-chip active" data-filter="all">Todos <span class="chip-count" id="countAll">0</span></button>
+            <button type="button" class="filter-chip" data-filter="debt">Con deuda <span class="chip-count" id="countDebt">0</span></button>
+            <button type="button" class="filter-chip" data-filter="overlimit">Límite <span class="chip-count" id="countOverlimit">0</span></button>
+            <button type="button" class="filter-chip" data-filter="overdue">Morosos <span class="chip-count" id="countOverdue">0</span></button>
+          </div>
+
           <div class="command-guide-popover hidden" id="commandGuide">
-            <h4>💡 Atajos de Comando Rápido</h4>
-            <p>Escribe directamente y presiona <strong>Enter</strong>:</p>
+            <h4>Atajos de Comando Rápido</h4>
+            <p>Escribe y presiona <strong>Enter</strong> (pulsa <code>/</code> para enfocar):</p>
             <ul>
-              <li><code>nombre -monto [detalle]</code> <br><small>Ej: <code>juan -1500 pan y yerba</code> &rarr; Fía $1500</small></li>
-              <li><code>nombre +monto [detalle]</code> <br><small>Ej: <code>juan +2000 abono</code> &rarr; Paga $2000</small></li>
-              <li><code>+nombre</code> <br><small>Ej: <code>+Carlos Gomez</code> &rarr; Crea nuevo cliente</small></li>
+              <li><code>+Carlos Gómez</code> &rarr; Crea nuevo cliente</li>
+              <li><code>juan -15.50 pan y arroz</code> &rarr; Fía <span class="guide-currency">S/</span> 15.50</li>
+              <li><code>juan +20 abono yape</code> &rarr; Abona <span class="guide-currency">S/</span> 20</li>
             </ul>
           </div>
         </div>
 
-        <!-- Scrollable Clients List -->
-        <div class="clients-list-container" id="clientsList">
-          <!-- Populated dynamically -->
-        </div>
+        <div class="clients-list-container" id="clientsList"></div>
       </aside>
 
-      <!-- RIGHT PANEL: Client Ledger Detail View -->
       <section class="detail-panel" id="detailPanel">
-        
-        <!-- Default State: Empty selection screen -->
         <div class="empty-detail-state" id="emptyDetailState">
           <div class="empty-detail-content">
             <div class="empty-ill-wrapper">
-              <i data-lucide="book-open" class="ill-icon"></i>
+              <span data-icon="book-open" data-icon-class="ill-icon"></span>
             </div>
             <h3>Tu cuaderno está listo</h3>
-            <p>Selecciona un cliente para registrar deudas al fiado, abonos o generar recibos de cobro por WhatsApp.</p>
+            <p id="emptyStateCopy">Selecciona un cliente para anotar fiados, registrar abonos o enviar estados de cuenta por WhatsApp.</p>
+            <div class="empty-cta-group" id="emptyCtaGroup">
+              <button type="button" class="btn btn-primary" id="btnLoadDemoEmpty">
+                <span data-icon="sparkles"></span> Cargar bodega demo (5 clientes)
+              </button>
+              <button type="button" class="btn btn-outline" id="btnAddFirstClient">
+                <span data-icon="user-plus"></span> Crear primer cliente
+              </button>
+            </div>
             <button class="btn btn-outline mobile-only-btn" id="btnMobileBackToList1">
-              <i data-lucide="arrow-left"></i> Ver Clientes
+              <span data-icon="arrow-left"></span> Ver Clientes
             </button>
           </div>
         </div>
 
-        <!-- Active State: Selected Client Profiles -->
         <div class="active-detail-container hidden" id="activeDetailContainer">
-          
-          <!-- Detail Header Actions -->
           <div class="detail-header">
             <button class="btn-back-arrow" id="btnBackToList" aria-label="Volver a lista">
-              <i data-lucide="chevron-left"></i>
+              <span data-icon="chevron-left"></span>
             </button>
             <div class="client-profile-summary">
               <div class="client-avatar" id="clientAvatar">JD</div>
               <div class="client-meta">
-                <h3 id="clientName">Juan Delgado</h3>
-                <span class="activity-date" id="clientLastActivity">Última compra: Hoy</span>
+                <h3 id="clientName">Cliente</h3>
+                <span class="activity-date" id="clientLastActivity">Sin movimientos</span>
               </div>
             </div>
-            
+
             <div class="client-actions-group">
-              <button class="btn btn-outline btn-sm" id="btnShareReceipt">
-                <i data-lucide="share-2"></i> Compartir
+              <button class="btn btn-outline btn-sm" id="btnEditClient" title="Editar cliente">
+                <span data-icon="edit"></span> <span class="btn-label-desktop">Editar</span>
               </button>
-              <button class="btn btn-danger-outline btn-sm" id="btnDeleteClient">
-                <i data-lucide="trash-2"></i> Eliminar
+              <button class="btn btn-outline btn-sm" id="btnShareReceipt">
+                <span data-icon="share-2"></span> Compartir
+              </button>
+              <button class="btn btn-danger-outline btn-sm" id="btnDeleteClient" aria-label="Eliminar cliente">
+                <span data-icon="trash-2"></span>
               </button>
             </div>
           </div>
 
-          <!-- Alert banner when client exceeds limit -->
           <div class="credit-alert-banner hidden" id="creditAlertBanner">
-            <i data-lucide="alert-triangle"></i>
-            <span><strong>¡Alerta!</strong> El cliente ha superado el límite de crédito configurado.</span>
+            <span data-icon="alert-triangle"></span>
+            <span id="creditAlertText"></span>
           </div>
 
-          <!-- Dynamic Financial Balance Widget -->
           <div class="balance-widget shadow-sm" id="balanceWidget">
             <div class="balance-data">
               <span class="balance-label">Saldo de Cuenta</span>
-              <h2 id="clientBalance">$0.00</h2>
-              <div class="limit-status-label" id="clientLimitStatus">Límite: $200.00</div>
+              <h2 id="clientBalance">S/ 0.00</h2>
+              <div class="limit-status-label" id="clientLimitStatus">Límite: S/ 200.00</div>
+              <div class="limit-progress-track" aria-hidden="true">
+                <div class="limit-progress-fill" id="limitProgressFill"></div>
+              </div>
             </div>
             <div class="balance-visual-indicator" id="balanceIndicator">
-              <i data-lucide="check-circle" class="indicator-icon"></i>
+              <span data-icon="check-circle" data-icon-class="indicator-icon"></span>
             </div>
           </div>
 
-          <!-- Transaction Logger Form -->
           <div class="transaction-form-panel">
             <div class="form-title-row">
               <h4>Registrar Operación Directa</h4>
-              <h4>Registrar Operación Directa</h4>
+              <div class="quick-amount-chips" aria-label="Montos rápidos">
+                <button type="button" class="amount-chip" data-amt="5">+5</button>
+                <button type="button" class="amount-chip" data-amt="10">+10</button>
+                <button type="button" class="amount-chip" data-amt="20">+20</button>
+                <button type="button" class="amount-chip" data-amt="50">+50</button>
+              </div>
             </div>
-            <form id="transactionForm" autocomplete="off" onsubmit="event.preventDefault();">
+            <form id="transactionForm" autocomplete="off">
               <div class="form-row">
                 <div class="form-group flex-2">
                   <label for="transConcept">Detalle / Concepto</label>
-                  <input type="text" id="transConcept" placeholder="Ej: 1kg arroz, gaseosa, abono cuenta" required>
+                  <input type="text" id="transConcept" placeholder="Ej: 1kg arroz, gaseosa, abono cuenta">
                 </div>
                 <div class="form-group flex-1">
-                  <label for="transAmount">Monto ($)</label>
+                  <label for="transAmount" id="transAmountLabel">Monto (S/)</label>
                   <div class="amount-input-wrapper">
                     <input type="number" id="transAmount" step="0.01" min="0.01" placeholder="0.00" required>
                   </div>
@@ -188,109 +185,86 @@
               </div>
               <div class="form-actions">
                 <button type="button" class="btn btn-success flex-1" id="btnRegisterPay">
-                  <i data-lucide="arrow-down-left"></i> Registrar Pago
+                  <span data-icon="arrow-down-left"></span> Registrar Abono
                 </button>
                 <button type="button" class="btn btn-danger flex-1" id="btnRegisterDebt">
-                  <i data-lucide="arrow-up-right"></i> Registrar Fiado
+                  <span data-icon="arrow-up-right"></span> Registrar Fiado
                 </button>
               </div>
             </form>
           </div>
 
-          <!-- Scrollable history logs -->
           <div class="ledger-history-section">
             <div class="history-header">
               <h4>Historial de Movimientos</h4>
               <button class="btn-clear-history" id="btnClearHistory">Borrar Historial</button>
             </div>
-            <div class="history-list" id="historyList">
-              <!-- Rendered dynamically -->
-            </div>
+            <div class="history-list" id="historyList"></div>
           </div>
-
         </div>
       </section>
-
     </main>
 
-    <!-- Mobile Nav Bar (Visible <= 768px) -->
     <nav class="mobile-navbar">
       <button class="nav-tab active" id="tabClients">
-        <i data-lucide="users"></i>
+        <span data-icon="users"></span>
         <span>Clientes</span>
       </button>
       <button class="nav-tab" id="tabDetail">
-        <i data-lucide="receipt"></i>
+        <span data-icon="receipt"></span>
         <span>Detalle</span>
       </button>
     </nav>
-
   </div>
 
-
-  <!-- MODALS & OVERLAYS SYSTEM -->
-
-
-
-  <!-- Modal 2: Create Client -->
+  <!-- Modal: Add / Edit Client -->
   <div class="modal-overlay hidden" id="modalAddClient">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Nuevo Cliente</h3>
-        <button class="close-modal-btn" id="btnCloseAddClient">&times;</button>
+        <h3 id="clientModalTitle">Nuevo Cliente</h3>
+        <button class="close-modal-btn" id="btnCloseAddClient" aria-label="Cerrar">&times;</button>
       </div>
       <form id="addClientForm" autocomplete="off">
+        <input type="hidden" id="editClientId" value="">
         <div class="form-group">
           <label for="newClientName">Nombre Completo</label>
           <input type="text" id="newClientName" placeholder="Ej: Juan Quispe" required>
         </div>
         <div class="form-group">
-          <label for="newClientPhone">Teléfono / WhatsApp (Ej: +51999888777)</label>
-          <input type="tel" id="newClientPhone" placeholder="Opcional">
+          <label for="newClientPhone">Teléfono / WhatsApp</label>
+          <input type="tel" id="newClientPhone" placeholder="Ej: +51999888777 (Opcional)">
         </div>
         <div class="form-group">
-          <label for="newClientLimit">Límite de Fiado ($)</label>
-          <input type="number" id="newClientLimit" value="200" min="1" required>
+          <label for="newClientLimit" id="newClientLimitLabel">Límite de Fiado (S/)</label>
+          <input type="number" id="newClientLimit" value="200" min="1" step="0.01" required>
         </div>
-        <div class="form-group">
+        <div class="form-group" id="initialBalanceGroup">
           <label for="newClientInitialBalance">Saldo Inicial</label>
           <div class="initial-balance-select">
             <input type="number" id="newClientInitialBalance" value="0" min="0" step="0.01">
             <select id="newClientInitialType">
-              <option value="debt">Debe (Deuda)</option>
-              <option value="credit">A favor (Abono)</option>
+              <option value="debt">Debe (Fiado)</option>
+              <option value="pay">A favor (Crédito)</option>
             </select>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">Agregar a mi Libreta</button>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline flex-1" id="btnCancelAddClient">Cancelar</button>
+          <button type="submit" class="btn btn-primary flex-1" id="btnSubmitClient">Guardar</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 3: Ambiguity Resolver (Fuzzy Matching matches) -->
-  <div class="modal-overlay hidden" id="modalAmbiguityResolver">
+  <!-- Modal: High-value transaction confirm -->
+  <div class="modal-overlay hidden" id="modalConfirmTx">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>¿A quién te refieres?</h3>
-        <button class="close-modal-btn" id="btnCloseAmbiguityResolver">&times;</button>
+        <h3>Confirmar Monto Alto</h3>
+        <button class="close-modal-btn" id="btnCloseConfirmTx" aria-label="Cerrar">&times;</button>
       </div>
-      <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">Encontré múltiples clientes que coinciden con tu búsqueda. Selecciona el correcto para completar la operación:</p>
-      
-      <div class="ambiguity-matches-list" id="ambiguityMatchesList">
-        <!-- Rendered lists -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal 4: High Value Transaction Confirmation -->
-  <div class="modal-overlay hidden" id="modalConfirmTransaction">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="text-danger"><i data-lucide="alert-triangle"></i> Confirmar Operación Alta</h3>
-        <button class="close-modal-btn" id="btnCloseConfirmTransaction">&times;</button>
-      </div>
-      <p style="font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.25rem;">
-        ¿Estás seguro de registrar un cargo de <strong id="confirmTxAmount" class="text-danger">$0.00</strong> a <strong id="confirmTxClientName">Cliente</strong> por concepto de <em id="confirmTxConcept">"detalle"</em>?
+      <p class="modal-body-copy">
+        ¿Registrar <strong id="confirmTxTypeLabel">fiado</strong> de <strong id="confirmTxAmount">S/ 0.00</strong> para <strong id="confirmTxClientName">Cliente</strong> (<em id="confirmTxConcept">detalle</em>)?
       </p>
       <div class="form-actions">
         <button class="btn btn-outline flex-1" id="btnCancelTx">Cancelar</button>
@@ -299,106 +273,222 @@
     </div>
   </div>
 
-  <!-- Modal 5: Share Receipt & Real Yape/Plin config -->
+  <!-- Modal: Generic Confirmation (delete client / clear history / clear DB) -->
+  <div class="modal-overlay hidden" id="modalConfirmAction">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="confirmActionTitle">Confirmar</h3>
+        <button class="close-modal-btn" id="btnCloseConfirmAction" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="modal-body-copy" id="confirmActionMessage"></p>
+      <div class="form-actions">
+        <button class="btn btn-outline flex-1" id="btnCancelConfirmAction">Cancelar</button>
+        <button class="btn btn-danger flex-1" id="btnApproveConfirmAction">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ambiguity Resolver -->
+  <div class="modal-overlay hidden" id="modalAmbiguity">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Selecciona el Cliente</h3>
+        <button class="close-modal-btn" id="btnCloseAmbiguity" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="modal-body-copy">Varios clientes coinciden con tu comando:</p>
+      <div class="ambiguity-list" id="ambiguityList"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Share Receipt -->
   <div class="modal-overlay hidden" id="modalShareReceipt">
     <div class="modal-card receipt-modal-card">
       <div class="modal-header">
-        <h3>Compartir Estado de Cuenta</h3>
-        <button class="close-modal-btn" id="btnCloseShareReceipt">&times;</button>
+        <h3>Estado de Cuenta</h3>
+        <button class="close-modal-btn" id="btnCloseShareReceipt" aria-label="Cerrar">&times;</button>
       </div>
-      
-      <!-- Thermal Paper Receipt Render -->
+
       <div class="receipt-preview-container" id="receiptPreview">
         <div class="receipt-header">
           <div class="receipt-brand">
-            <i data-lucide="notebook" class="receipt-brand-icon"></i>
-            <span>Libreta de Confianza</span>
+            <span data-icon="notebook" data-icon-class="receipt-brand-icon"></span>
+            <span id="receiptStoreName">Mi Bodega</span>
           </div>
-          <div class="receipt-date" id="receiptDate">Fecha: 22/05/2026</div>
+          <div class="receipt-date" id="receiptDate">Fecha: --</div>
         </div>
         <div class="receipt-divider"></div>
-        
+
         <div class="receipt-body">
           <p class="receipt-client-label">CLIENTE:</p>
-          <h4 id="receiptClientName">Juan Delgado</h4>
+          <h4 id="receiptClientName">Cliente</h4>
           <p class="receipt-status-text" id="receiptStatusSummary">Deuda acumulada actual:</p>
-          <div class="receipt-total-due" id="receiptTotalDue">$0.00</div>
-          
-          <!-- Shopkeeper real QR / payment details -->
+          <div class="receipt-total-due" id="receiptTotalDue">S/ 0.00</div>
+
           <div class="qr-payment-box hidden" id="qrContainer">
-            <div class="qr-code-graphic" id="qrCodeGraphic">
-              <!-- Displays base64 uploader image or standard instructions -->
-            </div>
-            <p class="qr-payment-label"><i data-lucide="qr-code"></i> Escanear para pagar rápido</p>
-            <span class="qr-mock-provider" id="receiptPaymentInstructions">Yape/Plin al número configurado</span>
+            <div class="qr-code-graphic" id="qrCodeGraphic"></div>
+            <p class="qr-payment-label"><span data-icon="qr-code"></span> Pago rápido</p>
+            <span class="qr-mock-provider" id="receiptPaymentInstructions"></span>
           </div>
         </div>
-        
+
         <div class="receipt-divider"></div>
         <div class="receipt-footer">
           <p>¡Gracias por tu confianza vecinal!</p>
-          <small>Libreta: Tu cuaderno digital</small>
+          <small>Libreta: Cuaderno de Fiado Offline</small>
         </div>
       </div>
 
-      <!-- Settings to anonymize shared summaries -->
       <div class="receipt-sharing-options">
         <label class="checkbox-wrapper">
           <input type="checkbox" id="chkAnonymizeReceipt">
-          <span class="checkbox-label">Proteger privacidad (usar código de cliente en vez de nombre)</span>
+          <span class="checkbox-label">Proteger privacidad (usar código de cliente)</span>
         </label>
       </div>
 
       <div class="receipt-action-buttons">
         <button class="btn btn-success btn-block" id="btnShareWhatsApp">
-          <i data-lucide="message-square"></i> Enviar por WhatsApp
+          <span data-icon="message-square"></span> Enviar por WhatsApp
         </button>
-        <button class="btn btn-outline btn-block" id="btnCopyReceiptText">
-          <i data-lucide="copy"></i> Copiar Resumen de Texto
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Backups JSON (Simplified from Settings) -->
-  <div class="modal-overlay hidden" id="modalSettings">
-    <div class="modal-card settings-modal-card">
-      <div class="modal-header">
-        <h3><i data-lucide="database"></i> Copias de Seguridad</h3>
-        <button class="close-modal-btn" id="btnCloseSettings">&times;</button>
-      </div>
-      
-      <div class="settings-scroll-container">
-        <div class="settings-section">
-          <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 1rem;">Respalda tus cuentas descargando un archivo local o restaura una copia anterior.</p>
-          <div class="form-actions" style="display:flex; gap:10px;">
-            <button class="btn btn-outline flex-1" id="btnExportBackup">
-              <i data-lucide="download"></i> Descargar Copia
-            </button>
-            <label class="btn btn-outline flex-1" style="margin-bottom: 0; cursor: pointer; text-align:center; display:flex; justify-content:center; align-items:center; gap:5px;">
-              <i data-lucide="upload"></i> Restaurar Copia
-              <input type="file" id="btnImportBackupFile" accept=".json" style="display: none;">
-            </label>
-          </div>
+        <div class="form-actions" style="display:flex; gap:8px;">
+          <button class="btn btn-outline flex-1" id="btnCopyReceiptText">
+            <span data-icon="copy"></span> Copiar Texto
+          </button>
+          <button class="btn btn-outline flex-1" id="btnPrintReceipt">
+            <span data-icon="printer"></span> Imprimir
+          </button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Modal: Cobranza / Cuentas por Cobrar -->
+  <div class="modal-overlay hidden" id="modalReports">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3><span data-icon="receipt"></span> Cuentas por Cobrar</h3>
+        <button class="close-modal-btn" id="btnCloseReports" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="reports-summary-strip">
+        <div class="report-stat">
+          <span class="metric-label">Total por Cobrar</span>
+          <strong class="text-danger" id="reportTotalOutstanding">S/ 0.00</strong>
+        </div>
+        <div class="report-stat">
+          <span class="metric-label">Clientes con deuda</span>
+          <strong id="reportDebtorsCount">0</strong>
+        </div>
+        <div class="report-stat">
+          <span class="metric-label">Morosos</span>
+          <strong class="text-warn" id="reportOverdueCount">0</strong>
+        </div>
+      </div>
+      <div class="report-list-container" id="reportListContainer"></div>
+      <div class="form-actions" style="margin-top: 1rem; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline flex-1" id="btnCopyCollectionSummary">
+          <span data-icon="copy"></span> Copiar Resumen Cobro
+        </button>
+        <button type="button" class="btn btn-primary flex-1" id="btnExportCsvReport">
+          <span data-icon="file-spreadsheet"></span> Exportar CSV (Excel)
+        </button>
+      </div>
+    </div>
+  </div>
 
-  <!-- FLOATING ANCHOR SYSTEM -->
-  
-  <!-- Floating Undo notification Toast -->
-  <div class="toast-undo shadow-lg hidden" id="toastUndo">
+  <!-- Modal: Ajustes, Moneda y Respaldos -->
+  <div class="modal-overlay hidden" id="modalSettings">
+    <div class="modal-card settings-modal-card">
+      <div class="modal-header">
+        <h3><span data-icon="settings"></span> Ajustes y Respaldos</h3>
+        <button class="close-modal-btn" id="btnCloseSettings" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="settings-scroll-container">
+        <form id="settingsForm" class="settings-section" autocomplete="off">
+          <div class="settings-grid">
+            <div class="form-group">
+              <label for="settingStoreName">Nombre del Negocio</label>
+              <input type="text" id="settingStoreName" placeholder="Ej: Bodega San Martín">
+            </div>
+            <div class="form-group">
+              <label for="settingCurrency">Moneda</label>
+              <select id="settingCurrency">
+                <option value="PEN">Perú — Soles (S/)</option>
+                <option value="MXN">México — Pesos (MX$)</option>
+                <option value="COP">Colombia — Pesos (COP $)</option>
+                <option value="ARS">Argentina — Pesos (ARS $)</option>
+                <option value="CLP">Chile — Pesos (CLP $)</option>
+                <option value="USD">USD — Dólares ($)</option>
+                <option value="EUR">Europa — Euros (€)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="settingCreditLimit">Límite de fiado por defecto</label>
+              <input type="number" id="settingCreditLimit" min="1" step="1">
+            </div>
+            <div class="form-group">
+              <label for="settingOverdueDays">Días para marcar moroso</label>
+              <input type="number" id="settingOverdueDays" min="1" max="365" step="1">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="settingPaymentPhone">Celular de cobro (Yape / Plin / Transferencia)</label>
+            <input type="text" id="settingPaymentPhone" placeholder="Ej: +51 999 888 777">
+          </div>
+
+          <div class="form-group">
+            <label for="settingQrFile">Imagen QR de pago (guardada 100% local)</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="file" id="settingQrFile" accept="image/*" style="flex:1;">
+              <button type="button" class="btn btn-outline btn-sm" id="btnClearQr">Quitar QR</button>
+            </div>
+            <div id="qrThumbnailPreview"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btnSaveSettings">
+            Guardar Ajustes
+          </button>
+        </form>
+
+        <div class="settings-divider"></div>
+
+        <div class="settings-section">
+          <h4>Datos, Exportación y Demo</h4>
+          <div class="form-actions" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:0.75rem;">
+            <button type="button" class="btn btn-outline flex-1" id="btnExportBackup">
+              <span data-icon="download"></span> Respaldo JSON
+            </button>
+            <label class="btn btn-outline flex-1" style="margin-bottom:0; cursor:pointer; justify-content:center;">
+              <span data-icon="upload"></span> Restaurar JSON
+              <input type="file" id="btnImportBackupFile" accept=".json" style="display:none;">
+            </label>
+          </div>
+          <div class="form-actions" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:0.5rem;">
+            <button type="button" class="btn btn-outline flex-1" id="btnExportCsvSettings">
+              <span data-icon="file-spreadsheet"></span> Exportar CSV
+            </button>
+            <button type="button" class="btn btn-outline flex-1" id="btnLoadDemoSettings">
+              <span data-icon="sparkles"></span> Cargar Demo
+            </button>
+          </div>
+          <button type="button" class="btn btn-danger-outline btn-block" id="btnClearAllDb" style="margin-top:0.5rem;">
+            <span data-icon="trash-2"></span> Vaciar Cuaderno
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Undo / Status -->
+  <div class="toast-undo shadow-lg hidden" id="toastUndo" role="status" aria-live="polite">
     <div class="toast-content">
-      <i data-lucide="info" class="toast-icon"></i>
+      <span data-icon="info" data-icon-class="toast-icon"></span>
       <span id="toastMessage">Operación registrada</span>
-      <button class="btn-undo" id="btnUndoAction">DESHACER</button>
+      <button class="btn-undo hidden" id="btnUndoAction">DESHACER</button>
     </div>
     <div class="toast-progress" id="toastProgressBar"></div>
   </div>
 
-  <!-- Main scripts imports using ES6 modules entry point -->
   <script type="module" src="app.js"></script>
 </body>
 </html>

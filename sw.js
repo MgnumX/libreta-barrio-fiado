@@ -1,84 +1,81 @@
 /**
- * LIBRETA: CUADERNO DE FIADO // SERVICE WORKER
- * Implements offline caching strategies for web assets.
+ * LIBRETA: CUADERNO DE FIADO // SERVICE WORKER (100% LOCAL ASSETS)
  */
 
-const CACHE_NAME = "libreta-fiado-cache-v1";
+const CACHE_NAME = "libreta-fiado-cache-v2";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./db.js",
   "./parser.js",
-  "./ui.js",
   "./manifest.json",
-  "https://unpkg.com/lucide@latest",
-  "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+  "./icon-192.png",
+  "./icon-512.png",
+  "./src/icons.js",
+  "./src/format.js",
+  "./src/ledger.js",
+  "./src/store.js",
+  "./src/ui.js"
 ];
 
-// Cache all core application assets during install stage
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log("[Service Worker] Caching app assets...");
-      return cache.addAll(ASSETS_TO_CACHE).catch(err => {
-        console.warn("[Service Worker] Some assets failed to cache during installation:", err);
-      });
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
-  // Force active service worker to take control immediately
   self.skipWaiting();
 });
 
-// Clean up older caches on activation
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            console.log("[Service Worker] Removing old cache:", cache);
-            return caches.delete(cache);
-          }
-        })
-      );
-    })
+    caches.keys().then((cacheNames) =>
+      Promise.all(
+        cacheNames
+          .filter((name) => name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      )
+    )
   );
   self.clients.claim();
 });
 
-// Cache-first falling back to Network fetching strategy
 self.addEventListener("fetch", (event) => {
-  // Avoid intercepting non-HTTP requests (e.g. chrome-extension or yape:// links)
-  if (!event.request.url.startsWith("http")) return;
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (req.mode === "navigate") {
+    event.respondWith(
+      caches.match("./index.html").then((cached) => {
+        const net = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put("./index.html", copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || net;
+      })
+    );
+    return;
+  }
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Return cached resource, but fetch in the background to refresh the cache (stale-while-revalidate)
-        fetch(event.request)
-          .then((networkResponse) => {
-            if (networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
-            }
-          })
-          .catch(() => { /* ignore background sync fetch errors offline */ });
-          
-        return cachedResponse;
-      }
-
-      // Fallback directly to network request
-      return fetch(event.request).then((networkResponse) => {
-        // If valid, cache it for future requests
-        if (networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
-        }
-        return networkResponse;
-      });
+    caches.match(req).then((cached) => {
+      const net = fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || net;
     })
   );
 });
