@@ -99,6 +99,27 @@ try {
   assert("Certeza de Similitud - Contiene (includes but not prefix)", 0.8 * (5 / 15), calculateSimilarityScore("Gómez", "Carlos Gómez R."));
   assert("Certeza de Similitud - No coincide", 0, calculateSimilarityScore("xyz", "Carlos Gómez"));
 
+  // 5. Edge-case guards (empty, invalid, comma decimals, short commands)
+  assert("Parser de montos - Cadena vacía devuelve 0", 0, parseAmount(""));
+  assert("Parser de montos - Texto no numérico devuelve 0", 0, parseAmount("abc"));
+  assert("Parser de montos - Cero explícito", 0, parseAmount("0"));
+  assert("Tokenizer - Entrada demasiado corta ignorada",
+    { isClientCreate: false, isTransaction: false, clientName: "", action: null, amount: 0, concept: "" },
+    parseCommandString("x")
+  );
+  assert("Tokenizer - Nombre demasiado corto en '+' ignorado",
+    { isClientCreate: false, isTransaction: false, clientName: "", action: null, amount: 0, concept: "" },
+    parseCommandString("+A")
+  );
+  assert("Tokenizer - Abono con coma decimal LATAM",
+    { isClientCreate: false, isTransaction: true, clientName: "Ana", action: "+", amount: 25.5, concept: "yape" },
+    parseCommandString("Ana +25,50 yape")
+  );
+  assert("Fuzzy Match - Consulta vacía o espacios devuelve []",
+    [],
+    findMatchingClients("   ", mockClients)
+  );
+
   console.log(`\n=== RESUMEN DE PRUEBAS ===`);
   console.log(`Total: ${totalTests}`);
   console.log(`Pasaron: ${passedTests}`);

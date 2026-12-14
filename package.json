@@ -1,0 +1,11 @@
+{
+  "name": "libreta-barrio-fiado",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-first store credit PWA for neighborhood shops",
+  "scripts": {
+    "test": "node test/run_tests.mjs"
+  },
+  "license": "MIT"
+}

@@ -1,18 +1,49 @@
-# Libreta
+# Libreta (Barrio Fiado)
 
-Un cuaderno de fiado digital, ultra simple y rápido para bodegas y tiendas de barrio. 
+Offline-first store credit PWA for neighborhood grocery shops (*bodegas*) in Peru. Replaces paper credit notebooks with a single command bar, local IndexedDB persistence, and WhatsApp collection receipts, with no backend server.
 
-## Sobre este proyecto / About
+[![Tests](https://github.com/MgnumX/libreta-barrio-fiado/actions/workflows/tests.yml/badge.svg)](https://github.com/MgnumX/libreta-barrio-fiado/actions/workflows/tests.yml)
 
-Esta aplicación fue creada pensando en la simpleza absoluta. Sin menús complicados, sin conexión obligatoria a internet, sin configuraciones largas. Está diseñada para reemplazar al cuaderno de papel tradicional de una bodega, permitiendo anotar fiados y pagos al instante. 
+**Live PWA:** [mgnumx.github.io/libreta-barrio-fiado](https://mgnumx.github.io/libreta-barrio-fiado/) · **Case study:** [mgnumx.github.io/work/libreta-barrio-fiado](https://mgnumx.github.io/work/libreta-barrio-fiado/)
 
-**Características principales:**
-- **Rápida:** Anota deudas o pagos en un segundo usando comandos cortos.
-- **Sin Internet:** Funciona 100% offline. Tus datos se guardan en tu propio celular.
-- **Simple desde cero:** Abre la app y empieza a anotar.
+## Why Libreta
 
-## Empezar a usar
+Cloud POS tools break when mobile signal drops and bury quick credit entries behind multiple screens. Libreta opens from the phone home screen, works offline via a Service Worker, and parses mixed Peruvian/LATAM number formats (`1,500.50` or `1.500,50`) plus diacritic-insensitive client names (`jose` matches `José`).
 
-1. Entra a [https://mgnumx.github.io/libreta-barrio-fiado/](https://mgnumx.github.io/libreta-barrio-fiado/)
-2. En tu celular, elige "Añadir a pantalla de inicio" para instalarla como app.
-3. ¡Empieza a fiar!
+## Quick command syntax
+
+Type directly into the search/command bar and press **Enter**:
+
+| Command | Example | Effect |
+| --- | --- | --- |
+| Create customer | `+Carlos Gómez` | Adds a new customer ledger |
+| Record credit (*fiado*) | `Juan -15.50 pan y arroz` | Adds a debt entry to matching customer |
+| Record payment (*abono*) | `Carlos +20 abono yape` | Registers a payment toward balance |
+
+## Architecture
+
+- **Zero framework:** Vanilla ES modules (`app.js`, `db.js`, `parser.js`, `patch.js`, `ui.js`) + `styles.css`.
+- **Offline storage:** IndexedDB (`LibretaBarrioDB_v2`) for clients and settings, plus JSON backup/restore.
+- **Offline shell:** Service Worker (`sw.js`) caches app shell assets for offline use.
+
+## Run locally & test
+
+Requires Node.js 18+ for the unit test suite (no external npm dependencies):
+
+```bash
+npm test
+```
+
+To serve the static PWA locally:
+
+```bash
+python3 -m http.server 8080
+```
+
+## Status & limits
+
+Active beta deployed on GitHub Pages. Data lives strictly in the device browser's IndexedDB: clearing browser storage without exporting a JSON backup deletes records, and multi-device sync is not implemented.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
